@@ -1,0 +1,65 @@
+{
+  "author": "Faheem Ul Hassan",
+  "build": {
+    "appId": "com.xenover.hubdesk",
+    "files": [
+      "src/**",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "oneClick": false,
+      "perMachine": false,
+      "shortcutName": "HubDesk",
+      "uninstallDisplayName": "HubDesk",
+      "artifactName": "HubDesk-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    },
+    "productName": "HubDesk",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signExecutable": false
+    },
+    "asar": true,
+    "compression": "maximum",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    }
+  },
+  "description": "All your web accounts in one clean desktop app. Local-only, no server.",
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "UNLICENSED",
+  "main": "src/main.js",
+  "name": "hubdesk-accounts",
+  "private": true,
+  "scripts": {
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer.js && node --check src/logic.js && node --test test/logic.test.js",
+    "dist": "electron-builder --win nsis",
+    "start": "electron .",
+    "test": "node --test test/logic.test.js",
+    "dist:linux": "electron-builder --linux dir"
+  },
+  "version": "0.5.0"
+}

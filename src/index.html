@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+<title>HubDesk</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="topbar">
+  <div id="brand"><img id="brand-logo" src="logo.png" alt="" width="34" height="34"><span>HubDesk</span></div>
+  <input id="search" type="text" placeholder="Search accounts (Ctrl+K)" autocomplete="off">
+  <div id="topbar-actions">
+    <button id="extensions-btn" title="Extensions" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5a2.5 2.5 0 0 1 5 0V6h2.5A2.5 2.5 0 0 1 19 8.5V11h-2.5a2.5 2.5 0 1 0 0 5H19v2.5A2.5 2.5 0 0 1 16.5 21H14v-2.5a2.5 2.5 0 1 0-5 0V21H6.5A2.5 2.5 0 0 1 4 18.5V16h2.5a2.5 2.5 0 1 0 0-5H4V8.5A2.5 2.5 0 0 1 6.5 6H9V3.5z"/></svg>
+      <span>Extensions</span>
+    </button>
+    <button id="proxy-btn" title="Proxy for the open account">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.2c0 4.6-3 8-7 10.2-4-2.2-7-5.6-7-10.2V5.6L12 3z"/><path d="M9.2 12l2 2 3.6-3.8"/></svg>
+      <span>Proxy</span><span id="proxy-dot" hidden></span>
+    </button>
+    <button id="settings-btn">Settings</button>
+  </div>
+</header>
+
+<div id="middle">
+  <aside id="sidebar">
+    <div id="sidebar-tools">
+      <div id="sidebar-tools-row">
+        <div id="sidebar-title-wrap">
+          <span id="sidebar-title">Accounts</span>
+          <button id="add-account-btn" class="add-account-plus" title="Add account" aria-label="Add account">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div id="sidebar-tools-actions">
+          <button id="new-category-btn" title="Make a category, such as Work or Personal" aria-label="New category">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h3.4l1.9 2.2H19a1.5 1.5 0 0 1 1.5 1.5v7.3A1.5 1.5 0 0 1 19 18.5H5a1.5 1.5 0 0 1-1.5-1.5v-9.5z"/></svg>
+            <span>New category</span>
+          </button>
+          <button id="sidebar-toggle" class="icon-btn sidebar-toggle-btn" title="Show or hide the account list (Ctrl+B)" aria-label="Show or hide the account list">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9.5" y1="4" x2="9.5" y2="20"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <ul id="account-list" role="listbox" aria-label="Accounts"></ul>
+    <div id="empty-state" hidden>
+      <h1>Add your first account</h1>
+      <p>WhatsApp, Instagram, Facebook, X, Claude, Muse, Groq, GitHub and your other accounts, all in one place.</p>
+      <p>Your logins stay on this PC. There is no server and nothing to sign up for.</p>
+      <p>Use the + button next to Accounts above to add one.</p>
+    </div>
+  </aside>
+  <div id="sidebar-divider" title="Drag to resize the account list. Double-click for icons only."></div>
+  <main id="pane">
+    <div id="pane-placeholder">
+      <p>Select an account on the left.</p>
+    </div>
+  </main>
+</div>
+
+<footer id="statusbar">
+  <div id="list-zoom-controls" class="zoom-pill" title="Zoom the account list only">
+    <span class="zoom-label">List</span>
+    <button id="list-zoom-out" class="zoom-btn" aria-label="Zoom account list out">&minus;</button>
+    <button id="list-zoom-level" class="zoom-level" title="Reset account list zoom to 100%">100%</button>
+    <button id="list-zoom-in" class="zoom-btn" aria-label="Zoom account list in">+</button>
+  </div>
+  <span id="status-text"></span>
+  <span id="version-text"></span>
+  <div id="zoom-controls" class="zoom-pill" title="Zoom the open account page only (Ctrl + / Ctrl - / Ctrl 0)">
+    <span class="zoom-label">Page</span>
+    <button id="zoom-out" class="zoom-btn" aria-label="Zoom page out">&minus;</button>
+    <button id="zoom-level" class="zoom-level" title="Reset page zoom to 100%">100%</button>
+    <button id="zoom-in" class="zoom-btn" aria-label="Zoom page in">+</button>
+  </div>
+</footer>
+
+<div id="modal-backdrop" hidden>
+  <div id="modal" role="dialog" aria-modal="true"></div>
+</div>
+
+<div id="context-menu" hidden></div>
+<div id="notice" hidden></div>
+
+<script src="renderer.js"></script>
+</body>
+</html>
