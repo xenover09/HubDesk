@@ -140,6 +140,38 @@ updates, hibernation), tight security (see above), the desk logo, the
 Windows installer, and Linux AppImage/.deb packages. Existing accounts, categories, settings, sign-ins,
 extensions and proxies carry over between versions.
 
+## License
+
+HubDesk is open-source software released under the [MIT License](LICENSE).
+
+## Code signing policy
+
+Windows releases of HubDesk are built from the source code in this public
+repository by the automated GitHub Actions workflow in
+`.github/workflows/build-windows.yml`. Only artifacts produced by that
+workflow from a tagged release of this repository are submitted for code
+signing; locally built binaries are never signed. Every signing request is
+manually approved before release.
+
+Team roles:
+
+- Authors, reviewers and approvers: [@xenover09](https://github.com/xenover09)
+  (repository owner and maintainer). Changes proposed by non-committers are
+  reviewed by the maintainer before merging.
+
+Privacy: this program will not transfer any information to other networked
+systems unless specifically requested by the user or the person installing
+or operating it. There is no server, no telemetry and no app account; each
+account session stays on the user's own computer, and the user signs in on
+each service's own page.
+
+Code signing for HubDesk has been requested from the SignPath Foundation
+free open-source program. Once approved, this section will state: "Free code
+signing provided by SignPath.io, certificate by SignPath Foundation". Until
+then, the Windows installer is unsigned and SmartScreen may warn on first
+run (choose **More info**, then **Run anyway**, only for a copy downloaded
+from Xenover Labs or this repository).
+
 ---
 
 <p align="center">Developed by <strong>Xenover</strong> · <a href="https://xenoverlabs.vercel.app">xenoverlabs.vercel.app</a></p>
