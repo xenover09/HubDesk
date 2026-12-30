@@ -408,8 +408,14 @@ function createView(account) {
         width: 520,
         height: 680,
         autoHideMenuBar: true,
-        titleBarStyle: 'hidden',
-        titleBarOverlay: { color: '#ffffff', symbolColor: '#17171a', height: 40 },
+        // Native frame on Linux so the window manager keeps its controls;
+        // the hidden title bar + overlay is for Windows/macOS.
+        ...(process.platform === 'linux'
+          ? {}
+          : {
+            titleBarStyle: 'hidden',
+            titleBarOverlay: { color: '#ffffff', symbolColor: '#17171a', height: 40 },
+          }),
         webPreferences: {
           partition: 'persist:account-' + account.id,
           contextIsolation: true,
@@ -569,8 +575,11 @@ function createWindow() {
     minHeight: 560,
     show: false,
     autoHideMenuBar: true,
-    titleBarStyle: 'hidden',
-    titleBarOverlay: titleBarOverlay(),
+    // Native frame on Linux so the window manager keeps its controls;
+    // the hidden title bar + overlay is for Windows/macOS.
+    ...(process.platform === 'linux'
+      ? {}
+      : { titleBarStyle: 'hidden', titleBarOverlay: titleBarOverlay() }),
     icon: path.join(__dirname, 'logo.png'),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f4',
     title: APP_NAME,

@@ -34,6 +34,39 @@
       "icon": "build/icon.ico",
       "signExecutable": false
     },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "src/logo.png",
+      "category": "Network",
+      "synopsis": "All your web accounts in one clean desktop app",
+      "description": "All your web accounts in one clean desktop app. Each account stays in its own separate session on this computer. Local-only, no server. Developed by Xenover.",
+      "maintainer": "Xenover",
+      "vendor": "Xenover",
+      "artifactName": "HubDesk-${version}-linux-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "HubDesk",
+          "Comment": "All your web accounts in one clean desktop app. Developed by Xenover.",
+          "Categories": "Network;",
+          "StartupWMClass": "com.xenover.hubdesk"
+        }
+      },
+      "syncDesktopName": true,
+      "executableName": "hubdesk"
+    },
     "asar": true,
     "compression": "maximum",
     "electronFuses": {
@@ -42,7 +75,11 @@
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true,
-      "grantFileProtocolExtraPrivileges": false
+      "grantFileProtocolExtraPrivileges": true
+    },
+    "copyright": "Developed by Xenover",
+    "deb": {
+      "packageName": "hubdesk"
     }
   },
   "description": "All your web accounts in one clean desktop app. Local-only, no server.",
@@ -59,7 +96,11 @@
     "dist": "electron-builder --win nsis",
     "start": "electron .",
     "test": "node --test test/logic.test.js",
-    "dist:linux": "electron-builder --linux dir"
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:linux:appimage": "electron-builder --linux AppImage",
+    "dist:linux:deb": "electron-builder --linux deb"
   },
-  "version": "0.5.0"
+  "version": "0.5.0",
+  "homepage": "https://xenoverlabs.vercel.app/software/hubdesk.html",
+  "desktopName": "com.xenover.hubdesk.desktop"
 }

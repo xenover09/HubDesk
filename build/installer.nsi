@@ -14,7 +14,7 @@ VIProductVersion "0.5.0.0"
 VIAddVersionKey "ProductName" "HubDesk"
 VIAddVersionKey "FileDescription" "HubDesk Setup"
 VIAddVersionKey "FileVersion" "0.5.0"
-VIAddVersionKey "LegalCopyright" "Faheem Ul Hassan"
+VIAddVersionKey "LegalCopyright" "Developed by Xenover"
 
 !include "MUI2.nsh"
 !define MUI_ICON "icon.ico"
@@ -49,7 +49,7 @@ Section "HubDesk" SecMain
   WriteRegStr HKCU "Software\HubDesk" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "DisplayName" "HubDesk"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "DisplayVersion" "0.5.0"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "Publisher" "Faheem Ul Hassan"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "Publisher" "Xenover"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "DisplayIcon" "$INSTDIR\HubDesk.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "UninstallString" '"$INSTDIR\Uninstall HubDesk.exe"'

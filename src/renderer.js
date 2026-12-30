@@ -977,7 +977,7 @@ function openSettings(initialSection) {
     });
     appearance.append(
       settingRow('Theme', '', dropdown([
-        { value: 'system', label: 'Match Windows' },
+        { value: 'system', label: api.platform === 'linux' ? 'Match system' : 'Match Windows' },
         { value: 'light', label: 'Light' },
         { value: 'dark', label: 'Dark' },
       ], s.theme, (value) => api.updateSettings({ theme: value }))),
@@ -1014,7 +1014,9 @@ function openSettings(initialSection) {
       settingRow('Use the default zoom everywhere', 'Sets every existing account to the default zoom above.',
         applyZoomButton),
       settingRow('Unread count on the taskbar icon',
-        'Shows the total unread count from background accounts, where Windows supports it.',
+        api.platform === 'linux'
+          ? 'Shows the total unread count from background accounts, where your desktop supports it.'
+          : 'Shows the total unread count from background accounts, where Windows supports it.',
         toggle(s.showUnreadBadge !== false,
           (value) => api.updateSettings({ showUnreadBadge: value }))),
     );
@@ -1040,7 +1042,7 @@ function openSettings(initialSection) {
           { value: 'tray', label: 'Keep running in the tray' },
         ], s.closeToTray ? 'tray' : 'quit',
         (value) => api.updateSettings({ closeToTray: value === 'tray' }))),
-      settingRow('Start with Windows', '',
+      settingRow(api.platform === 'linux' ? 'Start when I sign in' : 'Start with Windows', '',
         toggle(s.startWithWindows, (value) => api.updateSettings({ startWithWindows: value }))),
       settingRow('Start minimised', 'With the tray option above, the app starts hidden in the tray.',
         toggle(s.launchMinimized, (value) => api.updateSettings({ launchMinimized: value }))),
@@ -1095,7 +1097,7 @@ function openSettings(initialSection) {
     const downloads = section('downloads', 'Downloads',
       'Where files from your accounts are saved. A download never overwrites a file that is already there.');
     const folderText = el('div', 'setting-hint download-path',
-      s.downloadFolder || 'Your Windows Downloads folder');
+      s.downloadFolder || (api.platform === 'linux' ? 'Your Downloads folder' : 'Your Windows Downloads folder'));
     const folderRow = settingRow('Download folder', '', el('span'));
     folderRow.querySelector('.setting-text').appendChild(folderText);
     const chooseFolderButton = el('button', '', 'Choose folder');
@@ -1108,7 +1110,7 @@ function openSettings(initialSection) {
     const resetFolderButton = el('button', '', 'Use Downloads folder');
     resetFolderButton.addEventListener('click', async () => {
       await api.updateSettings({ downloadFolder: '' });
-      folderText.textContent = 'Your Windows Downloads folder';
+      folderText.textContent = (api.platform === 'linux' ? 'Your Downloads folder' : 'Your Windows Downloads folder');
     });
     const folderButtons = el('div', 'setting-buttons');
     folderButtons.append(chooseFolderButton, openFolderButton, resetFolderButton);
@@ -1180,7 +1182,7 @@ function openSettings(initialSection) {
     about.appendChild(el('p', 'modal-sub',
       'HubDesk version ' + state.version + '. Your accounts and sign-ins stay on this PC. '
       + 'There is no server, no app account and no tracking, so nobody can see your data. '
-      + 'Anyone who can use your unlocked Windows account can use your signed-in accounts, '
+      + 'Anyone who can use your unlocked computer account can use your signed-in accounts, '
       + 'exactly like a browser profile, so lock your PC when you step away.'));
     about.appendChild(el('p', 'modal-sub',
       'Known limits: Google sign-in often does not work inside apps like this, '

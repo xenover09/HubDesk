@@ -3,7 +3,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 // The shell UI is local and trusted; service pages get no preload at all.
+// The shell only needs the platform name so labels can say Windows/Linux
+// correctly. No other Node/process access is exposed.
 contextBridge.exposeInMainWorld('hubdesk', {
+  platform: process.platform,
   getState: () => ipcRenderer.invoke('get-state'),
   onState: (callback) => ipcRenderer.on('state', (event, state) => callback(state)),
   onNotice: (callback) => ipcRenderer.on('notice', (event, text) => callback(text)),

@@ -18,8 +18,21 @@ fully separate.
 
 ## Download
 
-**[Download for Windows](https://xenoverlabs.vercel.app/software/hubdesk.html)**
+**[Download for Windows](https://github.com/xenover09/HubDesk/releases/download/v0.5.0/HubDesk-Setup-0.5.0.exe)**
 — version 0.5.0, 112 MB, Windows 10/11.
+
+**[Download for Linux](https://github.com/xenover09/HubDesk/releases/download/v0.5.0/HubDesk-0.5.0-linux-x86_64.AppImage)**
+— version 0.5.0, AppImage for most 64-bit Linux distributions. Make it
+executable, then run it:
+
+```text
+chmod +x HubDesk-0.5.0-linux-x86_64.AppImage
+./HubDesk-0.5.0-linux-x86_64.AppImage
+```
+
+Ubuntu and Debian users can install the
+**[.deb package](https://github.com/xenover09/HubDesk/releases/download/v0.5.0/HubDesk-0.5.0-linux-amd64.deb)**
+instead.
 
 The installer installs per user (no admin rights needed), adds desktop and
 Start-menu shortcuts, and includes an uninstaller. Uninstalling keeps your
@@ -67,7 +80,7 @@ The installer is not code-signed yet, so Windows SmartScreen may show
   belong to that account's site; addresses with a password baked in or
   pointing at the local/private network are refused; download file names
   from sites are sanitised; bad certificates are never waved through.
-- **Honest limit:** anyone who can use your unlocked Windows account can
+- **Honest limit:** anyone who can use your unlocked computer account can
   use your signed-in accounts, exactly like a browser profile. Lock your
   PC when you step away.
 
@@ -109,6 +122,12 @@ Build the Windows installer:
 npm run dist
 ```
 
+Build the Linux AppImage and .deb package:
+
+```text
+npm run dist:linux
+```
+
 ## Documentation
 
 - [docs/PLAN.md](docs/PLAN.md) — research and structure document.
@@ -117,8 +136,8 @@ npm run dist
 ## Status
 
 Version 0.5.0 is the current release: fast (single instance, coalesced
-updates, hibernation), tight security (see above), the desk logo, and the
-Windows installer. Existing accounts, categories, settings, sign-ins,
+updates, hibernation), tight security (see above), the desk logo, the
+Windows installer, and Linux AppImage/.deb packages. Existing accounts, categories, settings, sign-ins,
 extensions and proxies carry over between versions.
 
 ---
