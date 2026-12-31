@@ -19,7 +19,7 @@ fully separate.
 ## Download
 
 **[Download for Windows](https://github.com/xenover09/HubDesk/releases/download/v0.5.1/HubDesk-Setup-0.5.1.exe)**
-— version 0.5.1, 112 MB, Windows 10/11.
+— version 0.5.1, 113 MB, Windows 10/11.
 
 **[Download for Linux](https://github.com/xenover09/HubDesk/releases/download/v0.5.1/HubDesk-0.5.1-linux-x86_64.AppImage)**
 — version 0.5.1, AppImage for most 64-bit Linux distributions. Make it
