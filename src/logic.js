@@ -494,7 +494,63 @@ function parseExtensionManifest(manifest, folderName) {
 }
 
 
+// Linux graphics guard (v0.5.1). Electron 43+ defaults to a Vulkan
+// graphics backend that is incompatible with Chromium's Wayland (Ozone)
+// backend: the window frame appears but the content stays blank white.
+// The shell never paints, so no error inside the page can be shown.
+// Let Ozone pick the platform for the session and keep Vulkan off on
+// Linux so the GL pipeline is used instead. The sandbox stays enabled.
+function linuxGraphicsSwitches(platform, argv) {
+  if (platform !== 'linux') return [];
+  const args = Array.isArray(argv) ? argv : [];
+  const safeMode = args.includes('--hubdesk-safe-mode');
+  const userPickedPlatform = args.some((a) => String(a).startsWith('--ozone-platform'));
+  const switches = [];
+  if (!safeMode && !userPickedPlatform) switches.push(['ozone-platform-hint', 'auto']);
+  if (safeMode && !userPickedPlatform) switches.push(['ozone-platform', 'x11']);
+  switches.push(['disable-features', 'Vulkan']);
+  switches.push(['disable-dev-shm-usage', null]);
+  if (safeMode) switches.push(['disable-gpu', null]);
+  return switches;
+}
+
+// What to do when the shell page has not reported ready in time.
+// On Linux, one automatic retry in safe graphics mode (XWayland, no GPU)
+// fixes the blank-window class of failure without the user doing
+// anything. If that also fails, a native error box is shown instead of
+// a silent white screen. Never relaunch twice.
+function shellLoadAction({ platform, safeMode, shellReady }) {
+  if (shellReady) return 'wait';
+  if (platform === 'linux' && !safeMode) return 'relaunch-safe';
+  return 'error-box';
+}
+
+// Startup timing (v0.5.2). A slow disk or a FUSE-mounted AppImage can take
+// far longer than 10 seconds just to read the Electron binary; that is not
+// a graphics failure and must not trigger the safe-mode relaunch. So the
+// blank-shell watchdog only starts once the shell page has actually loaded
+// (did-finish-load): from then on, 20 seconds without the shell reporting
+// ready really does mean it is not painting. A generous hard cap covers the
+// page never finishing loading at all, so the user still never waits on a
+// silent blank window forever.
+const SHELL_READY_TIMEOUT_MS = 20000;
+const SHELL_LOAD_HARD_CAP_MS = 180000;
+
+// Where a safe-mode relaunch must point. Inside an AppImage, process.execPath
+// is inside the temporary /tmp/.mount_* FUSE mount, which is unmounted as
+// soon as this process exits, so relaunching from there silently launches
+// nothing. The AppImage runtime sets APPIMAGE to the real .AppImage file.
+function relaunchExecPath(env, execPath) {
+  const appImage = env && typeof env.APPIMAGE === 'string' ? env.APPIMAGE.trim() : '';
+  return appImage || execPath;
+}
+
 module.exports = {
+  linuxGraphicsSwitches,
+  shellLoadAction,
+  SHELL_READY_TIMEOUT_MS,
+  SHELL_LOAD_HARD_CAP_MS,
+  relaunchExecPath,
   clampZoom,
   nextZoom,
   SERVICES,

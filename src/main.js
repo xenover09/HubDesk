@@ -27,6 +27,9 @@ const {
   originAllowedForAccount,
   linuxGraphicsSwitches,
   shellLoadAction,
+  SHELL_READY_TIMEOUT_MS,
+  SHELL_LOAD_HARD_CAP_MS,
+  relaunchExecPath,
 } = require('./logic');
 
 const APP_NAME = 'HubDesk'; // working name, not final
@@ -45,7 +48,10 @@ if (SAFE_MODE && process.platform === 'linux') app.disableHardwareAcceleration()
 // One copy only: a second launch focuses the running app instead of
 // loading every account session again (RAM) in a duplicate process.
 if (!app.requestSingleInstanceLock()) {
-  app.quit();
+  // Exit now, before any startup code runs: a second copy must not start
+  // Chromium against the locked user-data folder. The running copy gets
+  // the 'second-instance' event and brings its window to the front.
+  app.exit(0);
 }
 app.on('second-instance', () => showMainWindow());
 
@@ -76,6 +82,7 @@ let modalOpen = false;
 let tray = null;
 let isQuitting = false;
 let shellWatchdog = null;
+let shellHardCap = null;
 let shellErrorShown = false;
 
 // Best-effort local error log. Shell/startup problems only; never account
@@ -96,13 +103,24 @@ function errorLogPath() {
 
 // One automatic retry with safe Linux graphics (XWayland, GPU off).
 // Accounts, settings and sign-ins are untouched; only rendering changes.
+let relaunchingSafeMode = false;
 function relaunchSafeMode(reason) {
-  logError('shell not ready (' + reason + '); relaunching in safe graphics mode');
+  if (relaunchingSafeMode) return; // one automatic retry, never a loop
+  relaunchingSafeMode = true;
+  const execPath = relaunchExecPath(process.env, process.execPath);
+  logError('shell not ready (' + reason + '); relaunching in safe graphics mode'
+    + ' [version=' + app.getVersion() + ' platform=' + process.platform
+    + ' appImage=' + Boolean(process.env.APPIMAGE) + ' execPath=' + execPath + ']');
   isQuitting = true;
   try { flushSaves(); } catch { /* nothing saved yet on first run */ }
   const args = process.argv.slice(1)
     .filter((a) => !String(a).startsWith('--ozone-platform') && a !== '--hubdesk-safe-mode');
-  app.relaunch({ args: [...args, '--hubdesk-safe-mode', '--ozone-platform=x11', '--disable-gpu'] });
+  // Inside an AppImage the executable lives in a temporary FUSE mount that
+  // disappears on exit; relaunch the .AppImage file itself (APPIMAGE env).
+  app.relaunch({
+    execPath,
+    args: [...args, '--hubdesk-safe-mode', '--ozone-platform=x11', '--disable-gpu'],
+  });
   app.exit(0);
 }
 
@@ -656,38 +674,91 @@ function createWindow() {
   });
 
   shellReady = false;
-  mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  // Loading page first (v0.5.2): on a slow disk or a FUSE-mounted AppImage
+  // the shell can take a while to read. The user sees "Opening HubDesk"
+  // instead of an empty white window while that happens.
+  let shellLoadStarted = false;
+  const loadShell = () => {
+    if (shellLoadStarted || !mainWindow || mainWindow.isDestroyed()) return;
+    shellLoadStarted = true;
+    mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  };
+  mainWindow.loadFile(path.join(__dirname, 'loading.html'));
   // The shell is a local file and must never navigate away or open windows.
-  // The one allowed navigation is back to the shell itself (error page retry).
+  // The allowed navigations are the loading page, the shell itself, and
+  // back to the shell from the error page retry link.
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!String(url).endsWith('/index.html')) event.preventDefault();
+    const target = String(url);
+    if (!target.endsWith('/index.html') && !target.endsWith('/loading.html')) {
+      event.preventDefault();
+    }
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  // Safety net: never leave an invisible running app. If the shell page
-  // fails to load or paint, still show the window so the user sees
-  // something (and can report it) instead of "it does not run".
+  // Safety net: never leave an invisible running app. If even the loading
+  // page is slow to paint, still show the window (its background colour is
+  // the app colour, not white) so the user sees something instead of
+  // "it does not run".
   const showFallback = setTimeout(() => {
     if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
       mainWindow.show();
     }
   }, 4000);
-  // Blank-window watchdog (v0.5.1): if the shell has not reported ready
-  // in 10 seconds, the renderer is not painting (the Linux Wayland/Vulkan
-  // failure looks exactly like this). Retry once in safe graphics mode on
-  // Linux; otherwise show a native error box. Never a silent white screen.
-  if (shellWatchdog) clearTimeout(shellWatchdog);
-  shellWatchdog = setTimeout(() => {
+  // Blank-window watchdog (v0.5.2): the timer starts only after the shell
+  // page has finished loading. Slow disk/FUSE reads before that point are
+  // not a graphics failure and must not trigger a safe-mode relaunch (the
+  // old fixed 10-second timer did exactly that on AppImages). Once the page
+  // has loaded, 20 seconds without the shell reporting ready really does
+  // mean it is not painting: retry once in safe graphics mode on Linux,
+  // otherwise show a native error box. Never a silent white screen.
+  const armShellWatchdog = () => {
+    if (shellWatchdog) clearTimeout(shellWatchdog);
+    shellWatchdog = setTimeout(() => {
+      const action = shellLoadAction({
+        platform: process.platform, safeMode: SAFE_MODE, shellReady,
+      });
+      if (action === 'relaunch-safe') relaunchSafeMode('watchdog timeout after page load');
+      else if (action === 'error-box') {
+        showShellError('the interface loaded but did not start within 20 seconds');
+      }
+    }, SHELL_READY_TIMEOUT_MS);
+  };
+  // Hard cap: if the shell page never finishes loading at all (180s), act
+  // the same way instead of leaving the loading page up forever.
+  if (shellHardCap) clearTimeout(shellHardCap);
+  shellHardCap = setTimeout(() => {
+    if (shellReady) return;
+    logError('shell page did not finish loading within '
+      + Math.round(SHELL_LOAD_HARD_CAP_MS / 1000) + ' seconds'
+      + ' [version=' + app.getVersion() + ' platform=' + process.platform
+      + ' safeMode=' + SAFE_MODE + ' appImage=' + Boolean(process.env.APPIMAGE) + ']');
     const action = shellLoadAction({
       platform: process.platform, safeMode: SAFE_MODE, shellReady,
     });
-    if (action === 'relaunch-safe') relaunchSafeMode('watchdog timeout');
+    if (action === 'relaunch-safe') relaunchSafeMode('shell load hard cap');
     else if (action === 'error-box') {
-      showShellError('the interface did not finish loading within 10 seconds');
+      showShellError('the interface did not finish loading within '
+        + Math.round(SHELL_LOAD_HARD_CAP_MS / 1000) + ' seconds');
     }
-  }, 10000);
-  mainWindow.webContents.on('did-fail-load', (_e, code, desc, _url, isMainFrame) => {
+  }, SHELL_LOAD_HARD_CAP_MS);
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const url = mainWindow.webContents.getURL();
+    if (url.endsWith('/loading.html')) {
+      loadShell();
+    } else if (url.endsWith('/index.html') && !shellReady) {
+      armShellWatchdog();
+    }
+  });
+  mainWindow.webContents.on('did-fail-load', (_e, code, desc, failedUrl, isMainFrame) => {
     if (!isMainFrame) return;
-    logError('shell load failed ' + code + ' ' + desc);
+    if (String(failedUrl).endsWith('/loading.html') && !shellLoadStarted) {
+      logError('loading page failed ' + code + ' ' + desc + '; loading shell directly');
+      loadShell();
+      return;
+    }
+    logError('shell load failed ' + code + ' ' + desc
+      + ' [version=' + app.getVersion() + ' platform=' + process.platform
+      + ' safeMode=' + SAFE_MODE + ' appImage=' + Boolean(process.env.APPIMAGE) + ']');
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
     // Plain local error page with a way back, instead of a white window.
     const detail = ('Error ' + code + ': ' + desc)
@@ -818,6 +889,7 @@ function registerIpc() {
   on('shell-ready', () => {
     shellReady = true;
     if (shellWatchdog) { clearTimeout(shellWatchdog); shellWatchdog = null; }
+    if (shellHardCap) { clearTimeout(shellHardCap); shellHardCap = null; }
     pushState();
     const startupId = chooseStartupAccount(settings, accounts);
     if (startupId) activateAccount(startupId);

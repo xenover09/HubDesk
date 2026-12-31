@@ -331,3 +331,23 @@ test('blank shell relaunches once in safe mode, then errors visibly (v0.5.1)', (
   assert.equal(shellLoadAction({ platform: 'win32', safeMode: false, shellReady: false }), 'error-box');
   assert.equal(shellLoadAction({ platform: 'linux', safeMode: false, shellReady: true }), 'wait');
 });
+
+const { relaunchExecPath, SHELL_READY_TIMEOUT_MS, SHELL_LOAD_HARD_CAP_MS } = require('../src/logic');
+
+test('safe-mode relaunch points at the AppImage file, not the FUSE mount (v0.5.2)', () => {
+  // Inside an AppImage execPath is in /tmp/.mount_* which vanishes on exit.
+  assert.equal(
+    relaunchExecPath({ APPIMAGE: '/home/user/Downloads/HubDesk.AppImage' }, '/tmp/.mount_HubDesXXXX/hubdesk'),
+    '/home/user/Downloads/HubDesk.AppImage');
+  // Installed/deb/Windows builds relaunch the real executable.
+  assert.equal(relaunchExecPath({}, '/usr/lib/hubdesk/hubdesk'), '/usr/lib/hubdesk/hubdesk');
+  assert.equal(relaunchExecPath({ APPIMAGE: '  ' }, '/usr/lib/hubdesk/hubdesk'), '/usr/lib/hubdesk/hubdesk');
+  assert.equal(relaunchExecPath(null, 'C:\\HubDesk\\HubDesk.exe'), 'C:\\HubDesk\\HubDesk.exe');
+});
+
+test('watchdog waits for page load, with a generous hard cap (v0.5.2)', () => {
+  // Slow FUSE/disk reads (90s+ seen in the field) must not trip the watchdog:
+  // it only starts after did-finish-load, then allows 20s to report ready.
+  assert.equal(SHELL_READY_TIMEOUT_MS, 20000);
+  assert.ok(SHELL_LOAD_HARD_CAP_MS >= 120000);
+});

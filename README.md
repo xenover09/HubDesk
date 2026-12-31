@@ -18,20 +18,20 @@ fully separate.
 
 ## Download
 
-**[Download for Windows](https://github.com/xenover09/HubDesk/releases/download/v0.5.1/HubDesk-Setup-0.5.1.exe)**
-— version 0.5.1, 113 MB, Windows 10/11.
+**[Download for Windows](https://github.com/xenover09/HubDesk/releases/download/v0.5.2/HubDesk-Setup-0.5.2.exe)**
+— version 0.5.2, 112 MB, Windows 10/11.
 
-**[Download for Linux](https://github.com/xenover09/HubDesk/releases/download/v0.5.1/HubDesk-0.5.1-linux-x86_64.AppImage)**
-— version 0.5.1, AppImage for most 64-bit Linux distributions. Make it
+**[Download for Linux](https://github.com/xenover09/HubDesk/releases/download/v0.5.2/HubDesk-0.5.2-linux-x86_64.AppImage)**
+— version 0.5.2, AppImage for most 64-bit Linux distributions. Make it
 executable, then run it:
 
 ```text
-chmod +x HubDesk-0.5.1-linux-x86_64.AppImage
-./HubDesk-0.5.1-linux-x86_64.AppImage
+chmod +x HubDesk-0.5.2-linux-x86_64.AppImage
+./HubDesk-0.5.2-linux-x86_64.AppImage
 ```
 
 Ubuntu and Debian users can install the
-**[.deb package](https://github.com/xenover09/HubDesk/releases/download/v0.5.1/HubDesk-0.5.1-linux-amd64.deb)**
+**[.deb package](https://github.com/xenover09/HubDesk/releases/download/v0.5.2/HubDesk-0.5.2-linux-amd64.deb)**
 instead.
 
 The installer installs per user (no admin rights needed), adds desktop and
@@ -44,11 +44,15 @@ The installer is not code-signed yet, so Windows SmartScreen may show
 
 ### Linux: blank white window
 
-Fixed in version 0.5.1. Some Linux desktops (Wayland sessions) showed a
-blank white HubDesk window because of a graphics-backend incompatibility.
-Version 0.5.1 avoids that backend, and if the interface still cannot load
-it retries once in a safe graphics mode and then shows a clear error
-instead of a blank window. Your accounts and sign-ins are not affected.
+Fixed in versions 0.5.1 and 0.5.2. Some Linux desktops (Wayland sessions)
+showed a blank white HubDesk window. Version 0.5.1 avoided the graphics
+backend behind it. Version 0.5.2 fixes the rest: the AppImage now uses
+fast gzip compression instead of slow xz (it opened very slowly, and the
+app mistook that slow start for a graphics failure, then failed to
+relaunch itself). HubDesk now shows a loading screen while it opens,
+waits properly on slow disks, relaunches correctly from the AppImage if
+safe graphics mode is ever needed, and a second launch simply brings the
+running window to the front. Your accounts and sign-ins are not affected.
 
 ## Features
 
@@ -143,7 +147,7 @@ npm run dist:linux
 
 ## Status
 
-Version 0.5.1 is the current release: fast (single instance, coalesced
+Version 0.5.2 is the current release: fast (single instance, coalesced
 updates, hibernation), tight security (see above), the desk logo, the
 Windows installer, and Linux AppImage/.deb packages. Existing accounts, categories, settings, sign-ins,
 extensions and proxies carry over between versions.

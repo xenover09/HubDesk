@@ -80,6 +80,9 @@
     "copyright": "Developed by Xenover",
     "deb": {
       "packageName": "hubdesk"
+    },
+    "appImage": {
+      "compression": "gzip"
     }
   },
   "description": "All your web accounts in one clean desktop app. Local-only, no server.",
@@ -100,7 +103,7 @@
     "dist:linux:appimage": "electron-builder --linux AppImage",
     "dist:linux:deb": "electron-builder --linux deb"
   },
-  "version": "0.5.1",
+  "version": "0.5.2",
   "homepage": "https://xenoverlabs.vercel.app/software/hubdesk.html",
   "desktopName": "com.xenover.hubdesk.desktop"
 }
