@@ -44,6 +44,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run tests
         run: npm run check
+      - name: Stop leftover Electron processes
+        shell: pwsh
+        run: |
+          Get-Process electron -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          exit 0
       - name: Build Windows installer
         run: npx electron-builder --win nsis --publish never
       - name: List build output
