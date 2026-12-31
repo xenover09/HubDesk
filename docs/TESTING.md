@@ -216,3 +216,13 @@ decide the next build step.
    (https://user:pass@example.com) or a private address
    (https://192.168.1.1): both are refused.
 8. Download a file: it lands with a safe name and never overwrites.
+
+## Version 0.5.1 checks (Linux blank window)
+
+1. Linux AppImage and .deb open to the account list, not a blank white
+   window, on a Wayland session and on an X11 session.
+2. Settings > About shows Version 0.5.1. Existing accounts, categories,
+   settings and sign-ins carry over from 0.5.0.
+3. If the interface cannot load, HubDesk retries once in safe graphics
+   mode, then shows a clear error with the log file path. It never sits
+   on a silent blank window.

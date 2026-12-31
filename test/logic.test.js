@@ -300,3 +300,34 @@ test('uniqueDownloadName sanitises untrusted names (v0.5.0)', () => {
   assert.equal(udn2('report?.pdf', []), 'report_.pdf');
   assert.equal(udn2('name...', []), 'name');
 });
+
+const { linuxGraphicsSwitches, shellLoadAction } = require('../src/logic');
+
+test('linux graphics guard disables Vulkan and lets Ozone pick (v0.5.1)', () => {
+  const switches = linuxGraphicsSwitches('linux', []);
+  assert.ok(switches.some(([n, v]) => n === 'ozone-platform-hint' && v === 'auto'));
+  assert.ok(switches.some(([n, v]) => n === 'disable-features' && v === 'Vulkan'));
+  assert.ok(switches.some(([n]) => n === 'disable-dev-shm-usage'));
+  // Sandbox is never switched off by the guard.
+  assert.equal(switches.some(([n]) => n === 'no-sandbox'), false);
+  // Windows/macOS rendering is untouched.
+  assert.deepEqual(linuxGraphicsSwitches('win32', []), []);
+  assert.deepEqual(linuxGraphicsSwitches('darwin', []), []);
+});
+
+test('linux safe mode forces XWayland and GPU off (v0.5.1)', () => {
+  const switches = linuxGraphicsSwitches('linux', ['--hubdesk-safe-mode']);
+  assert.ok(switches.some(([n, v]) => n === 'ozone-platform' && v === 'x11'));
+  assert.ok(switches.some(([n]) => n === 'disable-gpu'));
+  assert.equal(switches.some(([n]) => n === 'ozone-platform-hint'), false);
+  // A platform the user picked themselves is respected.
+  const userPicked = linuxGraphicsSwitches('linux', ['--ozone-platform=wayland']);
+  assert.equal(userPicked.some(([n]) => n.startsWith('ozone-platform')), false);
+});
+
+test('blank shell relaunches once in safe mode, then errors visibly (v0.5.1)', () => {
+  assert.equal(shellLoadAction({ platform: 'linux', safeMode: false, shellReady: false }), 'relaunch-safe');
+  assert.equal(shellLoadAction({ platform: 'linux', safeMode: true, shellReady: false }), 'error-box');
+  assert.equal(shellLoadAction({ platform: 'win32', safeMode: false, shellReady: false }), 'error-box');
+  assert.equal(shellLoadAction({ platform: 'linux', safeMode: false, shellReady: true }), 'wait');
+});

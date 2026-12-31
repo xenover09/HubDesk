@@ -25,10 +25,22 @@ const {
   proxyRulesFor,
   parseExtensionManifest,
   originAllowedForAccount,
+  linuxGraphicsSwitches,
+  shellLoadAction,
 } = require('./logic');
 
 const APP_NAME = 'HubDesk'; // working name, not final
 app.setName(APP_NAME);
+
+// Linux blank-window guard (v0.5.1): Electron's default Vulkan graphics
+// backend does not compose on Wayland, leaving a white window with no
+// shell inside. Must run before the app is ready. See logic.js.
+const SAFE_MODE = process.argv.includes('--hubdesk-safe-mode');
+for (const [name, value] of linuxGraphicsSwitches(process.platform, process.argv)) {
+  if (value === null) app.commandLine.appendSwitch(name);
+  else app.commandLine.appendSwitch(name, value);
+}
+if (SAFE_MODE && process.platform === 'linux') app.disableHardwareAcceleration();
 
 // One copy only: a second launch focuses the running app instead of
 // loading every account session again (RAM) in a duplicate process.
@@ -63,6 +75,53 @@ let shellReady = false;
 let modalOpen = false;
 let tray = null;
 let isQuitting = false;
+let shellWatchdog = null;
+let shellErrorShown = false;
+
+// Best-effort local error log. Shell/startup problems only; never account
+// URLs, query strings, or anything from a service page.
+function logError(message) {
+  try {
+    const dir = app.getPath('userData');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(
+      path.join(dir, 'hubdesk-errors.log'),
+      new Date().toISOString() + ' ' + String(message).slice(0, 500) + '\n');
+  } catch { /* log is best-effort */ }
+}
+
+function errorLogPath() {
+  return path.join(app.getPath('userData'), 'hubdesk-errors.log');
+}
+
+// One automatic retry with safe Linux graphics (XWayland, GPU off).
+// Accounts, settings and sign-ins are untouched; only rendering changes.
+function relaunchSafeMode(reason) {
+  logError('shell not ready (' + reason + '); relaunching in safe graphics mode');
+  isQuitting = true;
+  try { flushSaves(); } catch { /* nothing saved yet on first run */ }
+  const args = process.argv.slice(1)
+    .filter((a) => !String(a).startsWith('--ozone-platform') && a !== '--hubdesk-safe-mode');
+  app.relaunch({ args: [...args, '--hubdesk-safe-mode', '--ozone-platform=x11', '--disable-gpu'] });
+  app.exit(0);
+}
+
+// Native error box: paints even when the renderer cannot, so the user
+// never stares at a silent white window.
+function showShellError(detail) {
+  if (shellErrorShown) return;
+  shellErrorShown = true;
+  logError('shell load failed: ' + detail);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+  dialog.showErrorBox(
+    'HubDesk could not load',
+    'The HubDesk window opened but its interface did not load.\n\n'
+    + 'Detail: ' + detail + '\n\n'
+    + 'Your accounts and sign-ins are safe on this computer; nothing was deleted.\n\n'
+    + 'Please try closing HubDesk and opening it again. If it still shows a blank '
+    + 'window, send the log file below to the person who gave you HubDesk:\n'
+    + errorLogPath());
+}
 
 function dataFile(name) {
   return path.join(app.getPath('userData'), name);
@@ -596,11 +655,74 @@ function createWindow() {
     },
   });
 
+  shellReady = false;
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   // The shell is a local file and must never navigate away or open windows.
-  mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+  // The one allowed navigation is back to the shell itself (error page retry).
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!String(url).endsWith('/index.html')) event.preventDefault();
+  });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // Safety net: never leave an invisible running app. If the shell page
+  // fails to load or paint, still show the window so the user sees
+  // something (and can report it) instead of "it does not run".
+  const showFallback = setTimeout(() => {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+      mainWindow.show();
+    }
+  }, 4000);
+  // Blank-window watchdog (v0.5.1): if the shell has not reported ready
+  // in 10 seconds, the renderer is not painting (the Linux Wayland/Vulkan
+  // failure looks exactly like this). Retry once in safe graphics mode on
+  // Linux; otherwise show a native error box. Never a silent white screen.
+  if (shellWatchdog) clearTimeout(shellWatchdog);
+  shellWatchdog = setTimeout(() => {
+    const action = shellLoadAction({
+      platform: process.platform, safeMode: SAFE_MODE, shellReady,
+    });
+    if (action === 'relaunch-safe') relaunchSafeMode('watchdog timeout');
+    else if (action === 'error-box') {
+      showShellError('the interface did not finish loading within 10 seconds');
+    }
+  }, 10000);
+  mainWindow.webContents.on('did-fail-load', (_e, code, desc, _url, isMainFrame) => {
+    if (!isMainFrame) return;
+    logError('shell load failed ' + code + ' ' + desc);
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+    // Plain local error page with a way back, instead of a white window.
+    const detail = ('Error ' + code + ': ' + desc)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+      + '<title>HubDesk</title></head>'
+      + '<body style="font-family:system-ui,sans-serif;background:#f4f4f2;color:#17171a;'
+      + 'margin:0;padding:48px 32px">'
+      + '<h1 style="font-size:20px">HubDesk could not load</h1>'
+      + '<p>The HubDesk interface did not load. Your accounts and sign-ins are '
+      + 'safe on this computer; nothing was deleted.</p>'
+      + '<p>' + detail + '</p>'
+      + '<p><a href="index.html">Try again</a></p>'
+      + '<p style="color:#63635f">Log file: ' + errorLogPath()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>'
+      + '</body></html>';
+    mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+  });
+  mainWindow.webContents.on('render-process-gone', (_e, details) => {
+    logError('shell renderer gone: ' + (details && details.reason));
+    if (shellReady) return; // a later crash is handled by reopening the app
+    const action = shellLoadAction({
+      platform: process.platform, safeMode: SAFE_MODE, shellReady,
+    });
+    if (action === 'relaunch-safe') relaunchSafeMode('renderer gone');
+    else showShellError('the interface process stopped (' + (details && details.reason) + ')');
+  });
+  mainWindow.webContents.on('console-message', (event) => {
+    // Shell page errors only (local file); helps diagnose a blank shell.
+    if (event && (event.level === 'error' || event.level === 3)) {
+      logError('shell console: ' + String(event.message || '').slice(0, 300));
+    }
+  });
   mainWindow.once('ready-to-show', () => {
+    clearTimeout(showFallback);
     mainWindow.maximize();
     if (settings.launchMinimized && settings.closeToTray && ensureTray()) {
       // Stay in the tray until the user opens the app.
@@ -695,6 +817,7 @@ function registerIpc() {
 
   on('shell-ready', () => {
     shellReady = true;
+    if (shellWatchdog) { clearTimeout(shellWatchdog); shellWatchdog = null; }
     pushState();
     const startupId = chooseStartupAccount(settings, accounts);
     if (startupId) activateAccount(startupId);
@@ -1224,6 +1347,16 @@ function registerIpc() {
     return { ok: true, added };
   });
 }
+
+app.on('child-process-gone', (_event, details) => {
+  // GPU process death before the shell paints is the blank-window failure.
+  if (details && details.type === 'GPU') {
+    logError('GPU process gone: ' + details.reason);
+    if (!shellReady && process.platform === 'linux' && !SAFE_MODE) {
+      relaunchSafeMode('GPU process gone');
+    }
+  }
+});
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);

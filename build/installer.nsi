@@ -7,13 +7,13 @@ Unicode True
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 Name "HubDesk"
-OutFile "../dist/HubDesk-Setup-0.5.0.exe"
+OutFile "../dist/HubDesk-Setup-0.5.1.exe"
 InstallDir "$LOCALAPPDATA\Programs\HubDesk"
 InstallDirRegKey HKCU "Software\HubDesk" "InstallDir"
-VIProductVersion "0.5.0.0"
+VIProductVersion "0.5.1.0"
 VIAddVersionKey "ProductName" "HubDesk"
 VIAddVersionKey "FileDescription" "HubDesk Setup"
-VIAddVersionKey "FileVersion" "0.5.0"
+VIAddVersionKey "FileVersion" "0.5.1"
 VIAddVersionKey "LegalCopyright" "Developed by Xenover"
 
 !include "MUI2.nsh"
@@ -48,7 +48,7 @@ Section "HubDesk" SecMain
   CreateShortcut "$SMPROGRAMS\HubDesk\Uninstall HubDesk.lnk" "$INSTDIR\Uninstall HubDesk.exe"
   WriteRegStr HKCU "Software\HubDesk" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "DisplayName" "HubDesk"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "DisplayVersion" "0.5.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "DisplayVersion" "0.5.1"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "Publisher" "Xenover"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HubDesk" "DisplayIcon" "$INSTDIR\HubDesk.exe"
