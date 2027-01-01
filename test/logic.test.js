@@ -19,7 +19,7 @@ const {
 test('phase 1 service list is complete', () => {
   const ids = SERVICES.map((s) => s.id);
   for (const expected of ['whatsapp', 'instagram', 'facebook', 'x', 'claude', 'muse',
-    'groq', 'chatgpt', 'telegram', 'linkedin', 'messenger', 'github', 'youtube', 'gmail', 'custom']) {
+    'groq', 'chatgpt', 'telegram', 'linkedin', 'messenger', 'discord', 'github', 'youtube', 'gmail', 'custom']) {
     assert.ok(ids.includes(expected), 'missing service: ' + expected);
   }
   for (const service of SERVICES) {
@@ -119,15 +119,24 @@ test('groupAccounts: only user categories, name only, deleted falls back to flat
   for (const section of sections) assert.equal(section.serviceId, undefined);
 });
 
-test('ensurePrimaryAccounts keeps exactly one main account per service', () => {
-  const accounts = [
+test('ensurePrimaryAccounts never invents a Main tag, at most one per service', () => {
+  // No tag anywhere stays no tag: the app never marks an account itself.
+  const untagged = [
     { id: 'a', serviceId: 'whatsapp' },
     { id: 'b', serviceId: 'whatsapp' },
+    { id: 'c', serviceId: 'muse' },
+  ];
+  assert.equal(ensurePrimaryAccounts(untagged), false);
+  assert.deepEqual(untagged.map((a) => Boolean(a.primary)), [false, false, false]);
+  // A tag the user set stays; a second one on the same service is cleared.
+  const accounts = [
+    { id: 'a', serviceId: 'whatsapp' },
+    { id: 'b', serviceId: 'whatsapp', primary: true },
     { id: 'c', serviceId: 'muse', primary: true },
     { id: 'd', serviceId: 'muse', primary: true },
   ];
   assert.equal(ensurePrimaryAccounts(accounts), true);
-  assert.deepEqual(accounts.map((a) => Boolean(a.primary)), [true, false, true, false]);
+  assert.deepEqual(accounts.map((a) => Boolean(a.primary)), [false, true, true, false]);
   assert.equal(ensurePrimaryAccounts(accounts), false);
   assert.equal(cleanCategoryName('  Work   stuff '), 'Work stuff');
   assert.equal(cleanCategoryName('   '), null);
@@ -148,7 +157,7 @@ const {
 test('sanitizeSettings fills defaults and rejects bad values', () => {
   const s = sanitizeSettings({ theme: 'neon', awakeCap: 99, defaultZoom: 9, sidebarWidth: 10 });
   assert.equal(s.theme, 'system');
-  assert.equal(s.awakeCap, 4);
+  assert.equal(s.awakeCap, 8);
   assert.equal(s.defaultZoom, 2);
   assert.equal(s.sidebarWidth, 200);
   assert.equal(s.closeToTray, false);
@@ -350,4 +359,155 @@ test('watchdog waits for page load, with a generous hard cap (v0.5.2)', () => {
   // it only starts after did-finish-load, then allows 20s to report ready.
   assert.equal(SHELL_READY_TIMEOUT_MS, 20000);
   assert.ok(SHELL_LOAD_HARD_CAP_MS >= 120000);
+});
+
+const {
+  normalizePermissions,
+  permissionKeysFor,
+  permissionDecision,
+  normalizeMtproto,
+  mtprotoLink,
+  viewBounds,
+  permissionCardBounds,
+} = require('../src/logic');
+
+test('site permissions default to ask and keep saved answers', () => {
+  assert.deepEqual(normalizePermissions(null),
+    { microphone: 'ask', camera: 'ask', notifications: 'ask' });
+  assert.deepEqual(normalizePermissions({ microphone: 'allow', camera: 'bogus' }),
+    { microphone: 'allow', camera: 'ask', notifications: 'ask' });
+});
+
+test('permission requests map to microphone/camera/notifications keys', () => {
+  assert.deepEqual(permissionKeysFor('media', ['audio']), ['microphone']);
+  assert.deepEqual(permissionKeysFor('media', ['video']), ['camera']);
+  assert.deepEqual(permissionKeysFor('media', ['audio', 'video']), ['microphone', 'camera']);
+  assert.deepEqual(permissionKeysFor('notifications'), ['notifications']);
+  assert.deepEqual(permissionKeysFor('geolocation'), []);
+});
+
+test('permission decision: block wins, allow needs every key, else ask', () => {
+  const saved = { microphone: 'allow', camera: 'ask', notifications: 'block' };
+  assert.equal(permissionDecision(saved, ['microphone']), 'allow');
+  assert.equal(permissionDecision(saved, ['microphone', 'camera']), 'ask');
+  assert.equal(permissionDecision(saved, ['microphone', 'notifications']), 'block');
+  assert.equal(permissionDecision(null, ['microphone']), 'ask');
+  assert.equal(permissionDecision(saved, []), 'block');
+});
+
+test('MTProto proxy validates server, port and secret', () => {
+  assert.deepEqual(normalizeMtproto(null).mtproto,
+    { server: '', port: null, secret: '', enabled: false });
+  const good = normalizeMtproto({
+    server: 'Proxy.Example.com', port: '443', secret: 'dd0123456789abcdef0123456789abcdef',
+  });
+  assert.equal(good.ok, true);
+  assert.equal(good.mtproto.server, 'proxy.example.com');
+  assert.equal(good.mtproto.enabled, true);
+  for (const bad of [
+    { server: 'proxy.example.com:443', port: 443, secret: 'dd0123456789abcdef0123456789abcdef' },
+    { server: 'proxy.example.com', port: 0, secret: 'dd0123456789abcdef0123456789abcdef' },
+    { server: 'proxy.example.com', port: 443, secret: 'short' },
+    { server: 'proxy.example.com', port: 443, secret: 'has spaces in it........' },
+  ]) {
+    assert.equal(normalizeMtproto(bad).ok, false, JSON.stringify(bad));
+  }
+  assert.equal(mtprotoLink(good.mtproto),
+    'https://t.me/proxy?server=proxy.example.com&port=443&secret=dd0123456789abcdef0123456789abcdef');
+  assert.equal(mtprotoLink(null), null);
+});
+
+test('full-size bounds fill the window, normal bounds keep the shell', () => {
+  assert.deepEqual(
+    viewBounds({ width: 1440, height: 900, sidebarWidth: 300, sidebarCollapsed: false, fullSize: true }),
+    { x: 0, y: 0, width: 1440, height: 900 });
+  assert.deepEqual(
+    viewBounds({ width: 1440, height: 900, sidebarWidth: 300, sidebarCollapsed: false, fullSize: false }),
+    { x: 305, y: 56, width: 1135, height: 804 });
+  assert.equal(
+    viewBounds({ width: 1440, height: 900, sidebarWidth: 300, sidebarCollapsed: true, fullSize: false }).x,
+    73);
+});
+
+test('permission card sits bottom-right inside the account page', () => {
+  const normal = { width: 1440, height: 900, sidebarWidth: 300, sidebarCollapsed: false, fullSize: false };
+  const page = viewBounds(normal);
+  const card = permissionCardBounds(normal);
+  // Bottom-right of the page area, clear of the sidebar, fully on-screen.
+  assert.equal(card.x + card.width, page.x + page.width - 8);
+  assert.equal(card.y + card.height, page.y + page.height - 8);
+  assert.ok(card.x >= page.x);
+  assert.ok(card.y >= page.y);
+  // Full size: the page is the whole window, card still bottom-right.
+  const full = permissionCardBounds({ ...normal, fullSize: true });
+  assert.equal(full.x + full.width, 1440 - 8);
+  assert.equal(full.y + full.height, 900 - 8);
+  // Small window: the card shrinks and stays inside the page area.
+  const small = { width: 760, height: 520, sidebarWidth: 300, sidebarCollapsed: false, fullSize: false };
+  const smallPage = viewBounds(small);
+  const smallCard = permissionCardBounds(small);
+  assert.ok(smallCard.x >= smallPage.x && smallCard.y >= smallPage.y);
+  assert.ok(smallCard.x + smallCard.width <= smallPage.x + smallPage.width);
+  assert.ok(smallCard.y + smallCard.height <= smallPage.y + smallPage.height);
+});
+
+test('colour theme defaults to neutral and saved layout values survive', () => {
+  assert.equal(sanitizeSettings({}).colorTheme, 'neutral');
+  assert.equal(sanitizeSettings({ colorTheme: 'blue' }).colorTheme, 'blue');
+  assert.equal(sanitizeSettings({ colorTheme: 'neon' }).colorTheme, 'neutral');
+  // Appearance no longer shows these, but saved values keep working:
+  // bottom zoom controls, divider drag and Ctrl+B read the same settings.
+  const saved = sanitizeSettings({
+    sidebarWidth: 350, sidebarCollapsed: true, density: 'compact',
+    listZoom: 1.25, defaultZoom: 1.1, awakeCap: 2, hibernateIdleMinutes: 5,
+  });
+  assert.equal(saved.sidebarWidth, 350);
+  assert.equal(saved.sidebarCollapsed, true);
+  assert.equal(saved.density, 'compact');
+  assert.equal(saved.listZoom, 1.25);
+  assert.equal(saved.defaultZoom, 1.1);
+});
+
+test('v0.6.0 fast-open migration raises old speed defaults once', () => {
+  const migrated = sanitizeSettings({ awakeCap: 2, hibernateIdleMinutes: 5 });
+  assert.equal(migrated.awakeCap, 6);
+  assert.equal(migrated.hibernateIdleMinutes, 30);
+  // After migration the user's own lower choice sticks.
+  const chosen = sanitizeSettings({ awakeCap: 2, hibernateIdleMinutes: 5, fastOpenV060: true });
+  assert.equal(chosen.awakeCap, 2);
+  assert.equal(chosen.hibernateIdleMinutes, 5);
+});
+
+test('v0.6.1 Main-tag migration marker survives sanitize, defaults off', () => {
+  // Old settings have no marker, so the one-time clear still runs.
+  assert.equal(sanitizeSettings({}).mainTagManualV061, false);
+  // Once set, it sticks, so tags the user marks are never cleared again.
+  assert.equal(sanitizeSettings({ mainTagManualV061: true }).mainTagManualV061, true);
+});
+
+const { compareVersions, updateFromRelease } = require('../src/logic');
+
+test('update version compare and release parsing', () => {
+  assert.equal(compareVersions('0.6.1', '0.6.1'), 0);
+  assert.equal(compareVersions('0.6.1', '0.7.0'), -1);
+  assert.equal(compareVersions('0.6.1', 'v0.6.2'), -1);
+  assert.equal(compareVersions('1.0.0', '0.9.9'), 1);
+  assert.equal(compareVersions('0.6.1', 'nonsense'), null);
+  const newer = updateFromRelease('0.6.1', {
+    tag_name: 'v0.7.0',
+    html_url: 'https://github.com/xenover09/HubDesk/releases/tag/v0.7.0',
+    assets: [
+      { name: 'HubDesk-0.7.0-linux-x86_64.AppImage', browser_download_url: 'https://example.invalid/appimage' },
+      { name: 'HubDesk-Setup-0.7.0.exe', browser_download_url: 'https://github.com/xenover09/HubDesk/releases/download/v0.7.0/HubDesk-Setup-0.7.0.exe' },
+    ],
+  });
+  assert.equal(newer.updateAvailable, true);
+  assert.equal(newer.latest, '0.7.0');
+  assert.match(newer.downloadUrl, /HubDesk-Setup-0\.7\.0\.exe$/);
+  const same = updateFromRelease('0.6.1', { tag_name: 'v0.6.1', html_url: 'x', assets: [] });
+  assert.equal(same.updateAvailable, false);
+  const older = updateFromRelease('0.6.1', { tag_name: 'v0.5.2', html_url: 'x', assets: [] });
+  assert.equal(older.updateAvailable, false);
+  assert.equal(updateFromRelease('0.6.1', null), null);
+  assert.equal(updateFromRelease('0.6.1', { tag_name: 'latest' }), null);
 });

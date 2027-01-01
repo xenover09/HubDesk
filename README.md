@@ -4,7 +4,7 @@
 
 <p align="center"><strong>All your web accounts in one clean desktop app.</strong></p>
 
-<p align="center">Developed by <strong>Xenover</strong> · <a href="https://xenoverlabs.vercel.app/software/hubdesk.html">Xenover Labs</a></p>
+<p align="center">Developed by <strong>Xenover Labs</strong> · <a href="https://xenoverlabs.vercel.app/software/hubdesk.html">Xenover Labs</a></p>
 
 ---
 
@@ -154,7 +154,7 @@ extensions and proxies carry over between versions.
 
 ## License
 
-HubDesk is proprietary software, developed by Xenover. All rights reserved.
+HubDesk is proprietary software, developed by Xenover Labs. All rights reserved.
 It is not open-source software; see [LICENSE](LICENSE). Official releases
 may be downloaded and used as-is.
 
@@ -164,4 +164,4 @@ downloaded from Xenover Labs or this repository.
 
 ---
 
-<p align="center">Developed by <strong>Xenover</strong> · <a href="https://xenoverlabs.vercel.app">xenoverlabs.vercel.app</a></p>
+<p align="center">Developed by <strong>Xenover Labs</strong> · <a href="https://xenoverlabs.vercel.app">xenoverlabs.vercel.app</a></p>

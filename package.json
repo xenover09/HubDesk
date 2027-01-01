@@ -1,5 +1,5 @@
 {
-  "author": "Faheem Ul Hassan",
+  "author": "Xenover Labs",
   "build": {
     "appId": "com.xenover.hubdesk",
     "files": [
@@ -52,14 +52,14 @@
       "icon": "src/logo.png",
       "category": "Network",
       "synopsis": "All your web accounts in one clean desktop app",
-      "description": "All your web accounts in one clean desktop app. Each account stays in its own separate session on this computer. Local-only, no server. Developed by Xenover.",
-      "maintainer": "Xenover",
-      "vendor": "Xenover",
+      "description": "All your web accounts in one clean desktop app. Each account stays in its own separate session on this computer. Local-only, no server. Developed by Xenover Labs.",
+      "maintainer": "Xenover Labs",
+      "vendor": "Xenover Labs",
       "artifactName": "HubDesk-${version}-linux-${arch}.${ext}",
       "desktop": {
         "entry": {
           "Name": "HubDesk",
-          "Comment": "All your web accounts in one clean desktop app. Developed by Xenover.",
+          "Comment": "All your web accounts in one clean desktop app. Developed by Xenover Labs.",
           "Categories": "Network;",
           "StartupWMClass": "com.xenover.hubdesk"
         }
@@ -77,7 +77,7 @@
       "onlyLoadAppFromAsar": true,
       "grantFileProtocolExtraPrivileges": true
     },
-    "copyright": "Developed by Xenover",
+    "copyright": "Xenover Labs",
     "deb": {
       "packageName": "hubdesk"
     },
@@ -95,7 +95,7 @@
   "name": "hubdesk-accounts",
   "private": true,
   "scripts": {
-    "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer.js && node --check src/logic.js && node --test test/logic.test.js",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/overlay-preload.js && node --check src/renderer.js && node --check src/logic.js && node --test test/logic.test.js",
     "dist": "electron-builder --win nsis",
     "start": "electron .",
     "test": "node --test test/logic.test.js",
@@ -103,7 +103,7 @@
     "dist:linux:appimage": "electron-builder --linux AppImage",
     "dist:linux:deb": "electron-builder --linux deb"
   },
-  "version": "0.5.2",
+  "version": "0.6.1",
   "homepage": "https://xenoverlabs.vercel.app/software/hubdesk.html",
   "desktopName": "com.xenover.hubdesk.desktop"
 }

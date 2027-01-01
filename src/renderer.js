@@ -31,6 +31,7 @@ const SERVICE_ICONS = {
   facebook: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1877f2"/><path fill="#fff" d="M13.6 21v-6.9h2.3l.35-2.7h-2.65V9.7c0-.78.22-1.31 1.34-1.31h1.43V5.98c-.25-.03-1.1-.11-2.08-.11-2.06 0-3.47 1.26-3.47 3.56v1.97H8.5v2.7h2.32V21h2.78z"/></svg>',
   instagram: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#d62976"/><rect x="6.5" y="6.5" width="11" height="11" rx="3.2" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="15.6" cy="8.4" r="1.15" fill="#fff"/></svg>',
   messenger: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0084ff"/><path fill="#fff" d="M12 4.5c-4.2 0-7.5 3-7.5 6.8 0 2.1 1 4 2.7 5.2V20l3-1.7c.6.2 1.2.3 1.8.3 4.2 0 7.5-3 7.5-6.8S16.2 4.5 12 4.5zm3.9 5-2.7 4.3c-.2.3-.6.4-.9.2l-2.2-1.6-2.9 1.6c-.3.2-.7-.2-.5-.5l2.7-4.3c.2-.3.6-.4.9-.2l2.2 1.6 2.9-1.6c.3-.2.7.2.5.5z"/></svg>',
+  discord: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#5865f2"/><path fill="#fff" d="M17.6 6.1A15.6 15.6 0 0 0 13.7 4.9l-.2.4c1.7.4 2.5 1 2.5 1a12.6 12.6 0 0 0-9.9 0s.8-.6 2.5-1l-.2-.4a15.6 15.6 0 0 0-3.9 1.2C2 9.9 1.7 13.6 2 17.2a15.8 15.8 0 0 0 4.8 2.4l.8-1.3c-.9-.3-1.7-.7-2.4-1.2l.6-.5a11.4 11.4 0 0 0 12.4 0l.6.5c-.7.5-1.5.9-2.4 1.2l.8 1.3a15.8 15.8 0 0 0 4.8-2.4c.4-4.2-.6-7.8-2.4-11.1zM8.7 15.3c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9zm6.6 0c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9z"/></svg>',
   x: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#000"/><path fill="#fff" d="M4.2 4h3.4l4 5.5L16.4 4h2.4l-6 6.9L19.5 20h-3.4l-4.4-6L6.4 20H4l6.4-7.4L4.2 4z"/></svg>',
   claude: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#f4efe7"/><g stroke="#d97757" stroke-width="2.1" stroke-linecap="round"><line x1="15.2" y1="12.0" x2="19.2" y2="12.0"/><line x1="14.8" y1="13.6" x2="18.2" y2="15.6"/><line x1="13.6" y1="14.8" x2="15.6" y2="18.2"/><line x1="12.0" y1="15.2" x2="12.0" y2="19.2"/><line x1="10.4" y1="14.8" x2="8.4" y2="18.2"/><line x1="9.2" y1="13.6" x2="5.8" y2="15.6"/><line x1="8.8" y1="12.0" x2="4.8" y2="12.0"/><line x1="9.2" y1="10.4" x2="5.8" y2="8.4"/><line x1="10.4" y1="9.2" x2="8.4" y2="5.8"/><line x1="12.0" y1="8.8" x2="12.0" y2="4.8"/><line x1="13.6" y1="9.2" x2="15.6" y2="5.8"/><line x1="14.8" y1="10.4" x2="18.2" y2="8.4"/></g></svg>',
   muse: '<img src="muse-icon.png" alt="" draggable="false">',
@@ -57,6 +58,7 @@ function applyTheme() {
   const dark = theme === 'dark'
     || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.color = state.settings.colorTheme || 'neutral';
   document.documentElement.dataset.density = state.settings.density || 'comfortable';
   const collapsed = Boolean(state.settings.sidebarCollapsed);
   document.documentElement.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
@@ -73,6 +75,10 @@ function applyTheme() {
   // Extensions live in Settings. The top-bar button appears only once at
   // least one extension has been added, on the left of the Proxy button.
   $('extensions-btn').hidden = !(state.extensions && state.extensions.length > 0);
+  $('settings-update-dot').hidden = !state.updateAvailable;
+  document.documentElement.dataset.fullsize = state.fullSize ? 'on' : 'off';
+  $('fullsize-btn').classList.toggle('proxy-on', Boolean(state.fullSize));
+  $('fullsize-btn').querySelector('span').textContent = state.fullSize ? 'Exit full size' : 'Full size';
   const listZoom = state.settings.listZoom || 1;
   document.documentElement.style.setProperty('--list-zoom', String(listZoom));
   $('list-zoom-level').textContent = Math.round(listZoom * 100) + '%';
@@ -85,10 +91,8 @@ function showNotice(text) {
 }
 
 function statusText(account) {
+  // Every account stays awake, so there is no awake/asleep line any more.
   const parts = [];
-  // Keep the line short enough to read: with Proxy on, plain awake/asleep.
-  parts.push(account.keepAwake && !proxyIsOn(account)
-    ? 'kept awake' : (account.awake ? 'awake' : 'asleep'));
   if (account.muted) parts.push('muted');
   if (proxyIsOn(account)) parts.push('Proxy on');
   return parts.join(' · ');
@@ -140,8 +144,9 @@ function accountRow(account) {
   const labelLine = el('div', 'account-label-line');
   labelLine.appendChild(el('span', 'account-label', account.label));
   if (account.primary) labelLine.appendChild(el('span', 'main-pill', 'Main'));
+  const subText = statusText(account);
   main.append(labelLine, el('div', 'account-sub',
-    account.serviceName + ' \u00b7 ' + statusText(account)));
+    subText ? account.serviceName + ' \u00b7 ' + subText : account.serviceName));
 
   const side = el('div', 'account-side');
   if (!account.active && typeof account.unread === 'number' && account.unread > 0) {
@@ -274,11 +279,9 @@ function renderList() {
     listEl.appendChild(el('li', 'group-empty search-empty', 'No accounts match your search.'));
   }
 
-  const awake = state.accounts.filter((a) => a.awake).length;
-  const asleep = state.accounts.length - awake;
   statusEl.textContent = state.accounts.length === 0
     ? 'No accounts yet'
-    : awake + ' awake, ' + asleep + ' asleep';
+    : state.accounts.length + (state.accounts.length === 1 ? ' account' : ' accounts');
   versionEl.textContent = 'Version ' + state.version;
   $('pane-placeholder').style.display = state.activeAccountId ? 'none' : 'flex';
 }
@@ -425,15 +428,12 @@ function openAccountMenu(account, x, y) {
   menuEl.append(
     menuItem('Open account', () => api.activateAccount(account.id)),
     menuItem('Reload', () => api.reloadAccount(account.id)),
-    menuItem(account.keepAwake ? 'Stop keeping awake' : 'Keep awake',
-      () => api.toggleKeepAwake(account.id)),
     menuItem(account.muted ? 'Unmute' : 'Mute', () => api.toggleMuted(account.id)),
     menuItem('Rename account', () => openRename(account)),
-    ...(account.primary
-      ? [menuItem('Main ' + account.serviceName + ' account', () => {})]
-      : [menuItem('Make main ' + account.serviceName + ' account',
-        async () => { await api.setPrimaryAccount(account.id); })]),
+    menuItem(account.primary ? 'Remove Main tag' : 'Add Main tag',
+      async () => { await api.setPrimaryAccount(account.id); }),
     menuItem('Move to category', () => openMoveToCategory(account)),
+    menuItem('Site permissions', () => openSettings('permissions', account.id)),
     menuItem('Proxy' + (proxyIsOn(account)
       ? ' (on' + (account.proxy.label ? ' \u00b7 ' + account.proxy.label : '') + ')'
       : ''), () => openProxyPanel(account.id)),
@@ -639,24 +639,74 @@ function openConfirm(title, body, confirmLabel, action, danger) {
   });
 }
 
-// --- Extensions and proxy (v0.4.0, layout v0.4.2) ------------------------------
+// --- Extensions, VPN and proxy ----------------------------------------------
 // Extensions are managed in Settings. The top-bar Extensions button appears
-// only after one is added, left of the Proxy button. Honest limits, stated
-// in the panel itself: Electron supports only part of the Chrome extension
-// APIs. chrome.proxy is not supported, so Urban VPN and Browsec cannot route
-// traffic here. The working route is a proxy set on an account (Proxy button
-// at the top, or account menu > Proxy).
+// only after one is added, left of the Proxy button. The built-in VPN sits
+// at the top of the Extensions panel: one click routes every account
+// through a tested free server, with the exit IP shown.
+
+function appendVpnCard(parent, refresh) {
+  const vpn = (state.settings && state.settings.vpn) || {};
+  const card = el('div', 'vpn-card');
+  const head = el('div', 'vpn-head');
+  const titles = el('div', 'vpn-titles');
+  titles.appendChild(el('div', 'vpn-title', 'VPN'));
+  const status = el('div', 'setting-hint',
+    vpn.enabled
+      ? 'Connected. Every account goes through the VPN server'
+        + (vpn.exitIp ? ' \u00b7 exit IP ' + vpn.exitIp : '') + '.'
+      : 'Off. Every account connects directly.');
+  titles.appendChild(status);
+  head.appendChild(titles);
+  let country = vpn.country || 'all';
+  const countryPicker = dropdown([
+    { value: 'all', label: 'Anywhere (fastest)' },
+    { value: 'us', label: 'United States' },
+    { value: 'gb', label: 'United Kingdom' },
+    { value: 'de', label: 'Germany' },
+    { value: 'nl', label: 'Netherlands' },
+    { value: 'fr', label: 'France' },
+    { value: 'ca', label: 'Canada' },
+    { value: 'sg', label: 'Singapore' },
+    { value: 'jp', label: 'Japan' },
+    { value: 'au', label: 'Australia' },
+  ], country, (value) => { country = value; });
+  countryPicker.classList.add('vpn-country');
+  const button = el('button', vpn.enabled ? '' : 'primary',
+    vpn.enabled ? 'Disconnect' : 'Connect');
+  const result = el('div', 'proxy-result', '');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    if (vpn.enabled) {
+      result.textContent = 'Disconnecting\u2026';
+      await api.vpnDisconnect();
+      window.setTimeout(refresh, 60);
+      return;
+    }
+    result.textContent = 'Finding a free server that answers\u2026';
+    const outcome = await api.vpnConnect(country);
+    if (outcome && outcome.ok) {
+      window.setTimeout(refresh, 60);
+    } else {
+      button.disabled = false;
+      result.textContent = (outcome && outcome.error)
+        || 'Could not connect. Try again.';
+    }
+  });
+  head.append(countryPicker, button);
+  card.append(head, result, el('p', 'setting-hint',
+    'Free public servers, tested live before connecting. The server '
+    + 'operator can see which sites you visit, so do not use it for '
+    + 'banking. While the VPN is on it covers every account; per-account '
+    + 'proxy settings come back when you disconnect.'));
+  parent.appendChild(card);
+}
 
 function appendExtensionsContent(parent, refresh) {
+    appendVpnCard(parent, refresh);
     parent.appendChild(el('p', 'modal-sub',
       'Add an unpacked extension folder, like Chrome developer mode. '
-      + 'Extensions load into every account. Not every Chrome extension works '
-      + 'in this app: it supports only part of the Chrome extension APIs.'));
-    parent.appendChild(el('p', 'modal-sub extension-warning',
-      'VPN extensions such as Urban VPN and Browsec will not work here. '
-      + 'They need chrome.proxy to route traffic, and that is not supported. '
-      + 'To route an account through another place, use the Proxy button at '
-      + 'the top instead. That works per account.'));
+      + 'Extensions load into every account.'));
 
     const list = el('div', 'extension-list');
     const extensions = state.extensions || [];
@@ -724,14 +774,11 @@ function openProxyPanel(accountId) {
     modal.appendChild(el('p', 'modal-sub',
       'Route one account through a proxy in another place, with one click '
       + 'to turn it on or off. Other accounts are not touched.'));
-    modal.appendChild(el('p', 'modal-sub extension-warning',
-      'Urban VPN and Browsec cannot be added here. They are Chrome '
-      + 'extensions that need chrome.proxy to route traffic, and that is not '
-      + 'supported in this app, so they would not change your IP. '
-      + 'The proxy below does the same job for real. '
-      + 'Use a proxy you trust: its operator can see which sites this '
+    modal.appendChild(el('p', 'modal-sub',
+      'Use a proxy you trust: its operator can see which sites this '
       + 'account visits. No username or password is stored, so proxies '
-      + 'that need a login cannot be used.'));
+      + 'that need a login cannot be used. For one-click cover on every '
+      + 'account, use the VPN in Settings, under Extensions.'));
 
     if (accounts.length === 0) {
       modal.appendChild(el('p', 'group-empty', 'Add an account first, then set its proxy here.'));
@@ -802,7 +849,7 @@ function openProxyPanel(accountId) {
     }
     whereInput.addEventListener('input', syncStatus);
 
-    function syncFromAccount() {
+    let syncFromAccount = function () {
       const current = account.proxy || {};
       enabled = proxyIsOn(account);
       if (current.mode && current.mode !== 'none') mode = current.mode;
@@ -813,7 +860,7 @@ function openProxyPanel(accountId) {
       result.textContent = '';
       error.textContent = '';
       syncStatus();
-    }
+    };
 
     const readProxy = () => ({
       mode: hostInput.value.trim() ? mode : 'none',
@@ -859,10 +906,107 @@ function openProxyPanel(accountId) {
       }
     });
 
+    // MTProto (Telegram) proxy: saved per account, secret masked. It does
+    // not route web pages; the web proxy above does that.
+    const mtTitle = el('h3', 'proxy-subtitle', 'MTProto proxy (Telegram)');
+    const mtSub = el('p', 'modal-sub',
+      'For Telegram only. MTProto is Telegram\u2019s own protocol, so it cannot '
+      + 'route web pages in HubDesk; the web proxy above does that. Save the '
+      + 'details here, test that the server answers, then open the proxy link '
+      + 'in Telegram. The secret stays on this PC and is never exported.');
+    const mtStatusRow = el('div', 'proxy-status-row');
+    const mtStatusText = el('div', 'proxy-status-text');
+    const mtStatusTitle = el('div', 'proxy-status-title', '');
+    const mtStatusHint = el('div', 'setting-hint', '');
+    mtStatusText.append(mtStatusTitle, mtStatusHint);
+    let mtEnabled = false;
+    const mtToggle = toggle(false, (value) => { mtEnabled = value; syncMtStatus(); });
+    mtStatusRow.append(mtStatusText, mtToggle);
+    const mtServerLabel = el('label', '', 'MTProto server');
+    const mtServerInput = document.createElement('input');
+    mtServerInput.type = 'text';
+    mtServerInput.placeholder = 'proxy.example.com';
+    const mtPortLabel = el('label', '', 'MTProto port');
+    const mtPortInput = document.createElement('input');
+    mtPortInput.type = 'text';
+    mtPortInput.placeholder = '443';
+    const mtSecretLabel = el('label', '', 'MTProto secret');
+    const mtSecretInput = document.createElement('input');
+    mtSecretInput.type = 'password';
+    mtSecretInput.placeholder = 'Secret from your proxy provider';
+    mtSecretInput.autocomplete = 'off';
+    const mtResult = el('div', 'proxy-result', '');
+    function syncMtStatus() {
+      mtStatusTitle.textContent = mtEnabled ? 'MTProto saved and on' : 'MTProto off';
+      mtStatusHint.textContent = mtEnabled
+        ? 'Use "Open in Telegram" to apply it there'
+        : 'Details stay saved for next time';
+      mtToggle.setAttribute('aria-checked', mtEnabled ? 'true' : 'false');
+    }
+    function syncMtFromAccount() {
+      const current = account.mtproto || {};
+      mtEnabled = Boolean(current.server && current.enabled !== false);
+      mtServerInput.value = current.server || '';
+      mtPortInput.value = current.port ? String(current.port) : '';
+      mtSecretInput.value = current.secret || '';
+      mtResult.textContent = '';
+      syncMtStatus();
+    }
+    const readMtproto = () => ({
+      server: mtServerInput.value,
+      port: mtPortInput.value,
+      secret: mtSecretInput.value,
+      enabled: mtEnabled,
+    });
+    const mtTest = el('button', '', 'Test MTProto server');
+    mtTest.addEventListener('click', async () => {
+      error.textContent = '';
+      mtResult.textContent = 'Testing. Checking the server answers on that port.';
+      const outcome = await api.testAccountMtproto(account.id, readMtproto());
+      if (outcome && outcome.ok) {
+        mtResult.textContent = 'Server reachable in ' + outcome.ms + ' ms. '
+          + 'The secret itself can only be checked by Telegram.';
+      } else {
+        mtResult.textContent = '';
+        error.textContent = (outcome && outcome.error) || 'MTProto test failed.';
+      }
+    });
+    const mtSave = el('button', '', 'Save MTProto');
+    mtSave.addEventListener('click', async () => {
+      error.textContent = '';
+      const outcome = await api.setAccountMtproto(account.id, readMtproto());
+      if (outcome && outcome.ok) {
+        mtResult.textContent = 'Saved for ' + account.label + '.';
+        showNotice('MTProto proxy saved for ' + account.label + '.');
+      } else {
+        error.textContent = (outcome && outcome.error) || 'The MTProto settings could not be saved.';
+      }
+    });
+    const mtOpen = el('button', '', 'Open in Telegram');
+    mtOpen.addEventListener('click', async () => {
+      error.textContent = '';
+      const saved = await api.setAccountMtproto(account.id, readMtproto());
+      if (!saved || !saved.ok) {
+        error.textContent = (saved && saved.error) || 'Save the MTProto proxy first.';
+        return;
+      }
+      const outcome = await api.openMtprotoLink(account.id);
+      if (!outcome || !outcome.ok) {
+        error.textContent = (outcome && outcome.error) || 'The proxy link could not be opened.';
+      }
+    });
+    const mtActions = el('div', 'proxy-mt-actions');
+    mtActions.append(mtTest, mtSave, mtOpen);
+    const originalSync = syncFromAccount;
+    syncFromAccount = function () { originalSync(); syncMtFromAccount(); };
+
     modal.append(accountLabel, accountPicker, statusRow,
       whereLabel, whereInput, modeLabel, modePickerWrap,
       hostLabel, hostInput, portLabel, portInput,
-      result, error, modalActions([cancelButton(), test, save]));
+      result, mtTitle, mtSub, mtStatusRow,
+      mtServerLabel, mtServerInput, mtPortLabel, mtPortInput,
+      mtSecretLabel, mtSecretInput, mtResult, mtActions,
+      error, modalActions([cancelButton(), test, save]));
     syncFromAccount();
   });
 }
@@ -929,7 +1073,7 @@ function settingsSection(modal, title) {
   return section;
 }
 
-function openSettings(initialSection) {
+function openSettings(initialSection, initialAccountId) {
   const s = state.settings;
   openModal((modal) => {
     modal.classList.add('settings-modal');
@@ -953,6 +1097,12 @@ function openSettings(initialSection) {
       if (hint) panel.appendChild(el('p', 'settings-panel-hint', hint));
       const navButton = el('button', 'settings-nav-btn', title);
       navButton.dataset.section = id;
+      if (id === 'updates') {
+        const dot = el('span', 'update-dot');
+        dot.id = 'updates-nav-dot';
+        dot.hidden = !state.updateAvailable;
+        navButton.appendChild(dot);
+      }
       navButton.addEventListener('click', () => showSection(id));
       nav.appendChild(navButton);
       panels.appendChild(panel);
@@ -965,65 +1115,54 @@ function openSettings(initialSection) {
         entry.navButton.classList.toggle('active', entry.id === id);
       }
       panels.scrollTop = 0;
+      if (id === 'updates' && typeof runUpdateCheck === 'function') runUpdateCheck();
     }
 
     // --- Appearance ---
+    // Theme and colour only (Salaar, 1 Jan 2027). Zoom controls are at
+    // the bottom of the main screen, the list width is the divider drag,
+    // icons-only is Ctrl+B; none of that is duplicated here. Saved values
+    // for those keep working exactly as before.
     const appearance = section('appearance', 'Appearance',
-      'How the app looks. The account list can also be dragged, or collapsed with Ctrl+B.');
-    const applyZoomButton = el('button', '', 'Apply to all accounts');
-    applyZoomButton.addEventListener('click', async () => {
-      const result = await api.applyDefaultZoom();
-      showNotice('Zoom applied to ' + ((result && result.accounts) || 0) + ' account(s).');
-    });
+      'Theme and colour.');
+    const swatches = el('div', 'color-swatches');
+    for (const [value, label] of [
+      ['neutral', 'Neutral'], ['blue', 'Blue'], ['green', 'Green'],
+      ['violet', 'Violet'], ['amber', 'Amber'],
+    ]) {
+      const swatch = el('button', 'color-swatch');
+      swatch.type = 'button';
+      swatch.dataset.color = value;
+      swatch.title = label;
+      swatch.setAttribute('aria-label', label + ' colour theme');
+      swatch.setAttribute('aria-pressed', (s.colorTheme || 'neutral') === value ? 'true' : 'false');
+      if ((s.colorTheme || 'neutral') === value) swatch.classList.add('selected');
+      swatch.append(el('span', 'color-dot'), el('span', 'color-name', label));
+      swatch.addEventListener('click', () => {
+        for (const other of swatches.children) {
+          other.classList.toggle('selected', other === swatch);
+          other.setAttribute('aria-pressed', other === swatch ? 'true' : 'false');
+        }
+        api.updateSettings({ colorTheme: value });
+      });
+      swatches.appendChild(swatch);
+    }
     appearance.append(
       settingRow('Theme', '', dropdown([
         { value: 'system', label: api.platform === 'linux' ? 'Match system' : 'Match Windows' },
         { value: 'light', label: 'Light' },
         { value: 'dark', label: 'Dark' },
       ], s.theme, (value) => api.updateSettings({ theme: value }))),
-      settingRow('Account list width', 'You can also drag the divider between the list and the page.',
-        dropdown([
-          { value: 260, label: 'Narrow' },
-          { value: 300, label: 'Normal' },
-          { value: 350, label: 'Wide' },
-        ], s.sidebarWidth, (value) => api.updateSettings({ sidebarWidth: value }))),
-      settingRow('Icons only in account list', 'Also: drag the divider, double-click it, or press Ctrl+B.',
-        toggle(Boolean(s.sidebarCollapsed), (value) => api.updateSettings({ sidebarCollapsed: value }))),
-      settingRow('Account list zoom', 'Size of the account list only. The controls at the bottom left do the same. Page zoom is separate, at the bottom right.',
-        dropdown([
-          { value: 0.8, label: '80%' },
-          { value: 0.9, label: '90%' },
-          { value: 1, label: '100%' },
-          { value: 1.1, label: '110%' },
-          { value: 1.25, label: '125%' },
-          { value: 1.4, label: '140%' },
-        ], s.listZoom || 1, (value) => api.updateSettings({ listZoom: value }))),
-      settingRow('Account row size', '', dropdown([
-        { value: 'comfortable', label: 'Comfortable' },
-        { value: 'compact', label: 'Compact' },
-      ], s.density, (value) => api.updateSettings({ density: value }))),
-      settingRow('Default page zoom', 'New accounts open at this zoom. Each account can still be zoomed on its own with Ctrl + and Ctrl -.',
-        dropdown([
-          { value: 0.8, label: '80%' },
-          { value: 0.9, label: '90%' },
-          { value: 1, label: '100%' },
-          { value: 1.1, label: '110%' },
-          { value: 1.25, label: '125%' },
-          { value: 1.5, label: '150%' },
-        ], s.defaultZoom, (value) => api.updateSettings({ defaultZoom: value }))),
-      settingRow('Use the default zoom everywhere', 'Sets every existing account to the default zoom above.',
-        applyZoomButton),
-      settingRow('Unread count on the taskbar icon',
-        api.platform === 'linux'
-          ? 'Shows the total unread count from background accounts, where your desktop supports it.'
-          : 'Shows the total unread count from background accounts, where Windows supports it.',
-        toggle(s.showUnreadBadge !== false,
-          (value) => api.updateSettings({ showUnreadBadge: value }))),
+      settingRow('Colour', 'One colour for the whole app. Works with light and dark.', swatches),
     );
 
-    // --- Behaviour ---
-    const behaviour = section('behaviour', 'Behaviour',
-      'What the app does when it starts, when you close it, and how it treats memory.');
+    // --- General ---
+    // There is no Behaviour section (Salaar, 1 Jan 2027): every account
+    // simply stays awake, so there is nothing to configure there. The
+    // start/close options that were in it live here, the unread-count
+    // option moved to Notifications, and nothing else was dropped.
+    const general = section('general', 'General',
+      'Start and close options.');
     const startupOptions = [
       { value: 'last', label: 'Last account I used' },
       { value: 'none', label: 'No account (blank start)' },
@@ -1032,7 +1171,7 @@ function openSettings(initialSection) {
         label: a.serviceName + ' — ' + a.label,
       })),
     ];
-    behaviour.append(
+    general.append(
       settingRow('Account that opens on start', 'Pick one account, the last one you used, or start blank.',
         dropdown(startupOptions, s.startupAccount || 'last',
           (value) => api.updateSettings({ startupAccount: value }))),
@@ -1046,22 +1185,6 @@ function openSettings(initialSection) {
         toggle(s.startWithWindows, (value) => api.updateSettings({ startWithWindows: value }))),
       settingRow('Start minimised', 'With the tray option above, the app starts hidden in the tray.',
         toggle(s.launchMinimized, (value) => api.updateSettings({ launchMinimized: value }))),
-      settingRow('Accounts kept awake',
-        'Each awake account uses memory. 2 is the lightest useful setting: '
-        + 'the account you are using, plus one kept awake such as WhatsApp.',
-        dropdown([
-          { value: 1, label: '1 account' },
-          { value: 2, label: '2 accounts' },
-          { value: 3, label: '3 accounts' },
-          { value: 4, label: '4 accounts' },
-        ], s.awakeCap, (value) => api.updateSettings({ awakeCap: value }))),
-      settingRow('Put unused accounts to sleep after', 'Sleeping accounts keep their sign-in. Clicking one wakes it.',
-        dropdown([
-          { value: 5, label: '5 minutes' },
-          { value: 15, label: '15 minutes' },
-          { value: 30, label: '30 minutes' },
-          { value: 0, label: 'Never' },
-        ], s.hibernateIdleMinutes, (value) => api.updateSettings({ hibernateIdleMinutes: value }))),
       settingRow('Spellcheck while typing', 'Underlines spelling mistakes in account pages.',
         toggle(s.spellcheck !== false, (value) => api.updateSettings({ spellcheck: value }))),
       settingRow('Hardware acceleration', 'Uses the graphics chip for smoother pages. Turn it off only if pages flicker or look broken. Needs a restart.',
@@ -1075,6 +1198,12 @@ function openSettings(initialSection) {
     notifications.append(
       settingRow('Allow notifications from accounts', '',
         toggle(s.notifications, (value) => api.updateSettings({ notifications: value }))),
+      settingRow('Unread count on the taskbar icon',
+        api.platform === 'linux'
+          ? 'Shows the total unread count from background accounts, where your desktop supports it.'
+          : 'Shows the total unread count from background accounts, where Windows supports it.',
+        toggle(s.showUnreadBadge !== false,
+          (value) => api.updateSettings({ showUnreadBadge: value }))),
     );
     const serviceGrid = el('div', 'notification-grid');
     for (const service of state.services) {
@@ -1091,7 +1220,51 @@ function openSettings(initialSection) {
     }
     notifications.appendChild(serviceGrid);
     notifications.appendChild(el('p', 'settings-panel-hint',
-      'Sleeping accounts cannot notify until they are opened or kept awake.'));
+      'Every account stays awake, so notifications keep arriving in the background.'));
+
+    // --- Site permissions (v0.6.0) ---
+    const permissionsPanel = section('permissions', 'Site permissions',
+      'Microphone, camera and notifications, decided per account like a browser. '
+      + 'Ask means the site prompts once and HubDesk remembers your answer.');
+    if (state.accounts.length === 0) {
+      permissionsPanel.appendChild(el('p', 'settings-panel-hint', 'Add an account first.'));
+    } else {
+      let permAccount = state.accounts.find((a) => a.id === initialAccountId)
+        || state.accounts.find((a) => a.id === state.activeAccountId)
+        || state.accounts[0];
+      const permRows = el('div');
+      function buildPermRows() {
+        permRows.innerHTML = '';
+        const saved = permAccount.permissions || {};
+        const choices = [
+          { value: 'ask', label: 'Ask me' },
+          { value: 'allow', label: 'Allow' },
+          { value: 'block', label: 'Block' },
+        ];
+        for (const [key, title, hint] of [
+          ['microphone', 'Microphone', 'Voice input and calls on this account\u2019s site.'],
+          ['camera', 'Camera', 'Video calls on this account\u2019s site.'],
+          ['notifications', 'Notifications', 'Also follows the main Notifications switch.'],
+        ]) {
+          permRows.appendChild(settingRow(title, hint,
+            dropdown(choices, saved[key] || 'ask', async (value) => {
+              const outcome = await api.setAccountPermissions(permAccount.id, { [key]: value });
+              if (outcome && outcome.ok) permAccount.permissions = outcome.permissions;
+            })));
+        }
+      }
+      permissionsPanel.append(
+        settingRow('Account', '', dropdown(
+          state.accounts.map((a) => ({ value: a.id, label: a.label + ' \u00b7 ' + a.serviceName })),
+          permAccount.id,
+          (value) => {
+            permAccount = state.accounts.find((a) => a.id === value) || permAccount;
+            buildPermRows();
+          })),
+        permRows,
+      );
+      buildPermRows();
+    }
 
     // --- Downloads ---
     const downloads = section('downloads', 'Downloads',
@@ -1179,18 +1352,12 @@ function openSettings(initialSection) {
 
     // --- About ---
     const about = section('about', 'About', '');
-    about.appendChild(el('p', 'modal-sub',
-      'HubDesk version ' + state.version + '. Your accounts and sign-ins stay on this PC. '
-      + 'There is no server, no app account and no tracking, so nobody can see your data. '
-      + 'Anyone who can use your unlocked computer account can use your signed-in accounts, '
-      + 'exactly like a browser profile, so lock your PC when you step away.'));
-    about.appendChild(el('p', 'modal-sub',
-      'Known limits: Google sign-in often does not work inside apps like this, '
-      + 'and some services ask for a verification check on first sign-in because '
-      + 'each account here is a new browser profile. Sleeping accounts cannot '
-      + 'show new unread counts until they are opened. Chrome extensions '
-      + 'only partly work here, and VPN extensions such as Urban VPN and '
-      + 'Browsec cannot route traffic; use the Proxy button instead.'));
+    const aboutCard = el('div', 'about-card');
+    aboutCard.appendChild(el('div', 'about-name', 'HubDesk'));
+    aboutCard.appendChild(el('div', 'about-version', 'Version ' + state.version));
+    aboutCard.appendChild(el('p', 'modal-sub', 'All your accounts in one place.'));
+    aboutCard.appendChild(el('p', 'modal-sub', 'Made by Xenover Labs.'));
+    about.appendChild(aboutCard);
     about.appendChild(el('h3', '', 'Keyboard shortcuts'));
     const shortcuts = el('div', 'shortcut-list');
     for (const [keys, action] of [
@@ -1199,13 +1366,52 @@ function openSettings(initialSection) {
       ['Ctrl + 1 to 9', 'Open an account by its position'],
       ['Ctrl + + / Ctrl + -', 'Zoom the open account page'],
       ['Ctrl + 0', 'Reset page zoom to 100%'],
-      ['Esc', 'Close a menu or dialog'],
+      ['F11', 'Full size on / off'],
+      ['Esc', 'Leave full size, or close a menu or dialog'],
     ]) {
       const row = el('div', 'shortcut-row');
       row.append(el('span', 'shortcut-keys', keys), el('span', '', action));
       shortcuts.appendChild(row);
     }
     about.appendChild(shortcuts);
+
+    // --- Updates ---
+    const updates = section('updates', 'Updates', '');
+    const updateStatus = el('p', 'modal-sub', 'Version ' + state.version);
+    const updateButtons = el('div', 'setting-buttons');
+    const checkButton = el('button', '', 'Check for updates');
+    const downloadButton = el('button', 'primary', 'Download update');
+    downloadButton.hidden = true;
+    let updateDownloadUrl = '';
+    checkButton.addEventListener('click', () => runUpdateCheck());
+    downloadButton.addEventListener('click', () => api.openUpdateDownload(updateDownloadUrl));
+    updateButtons.append(checkButton, downloadButton);
+    updates.append(updateStatus, updateButtons);
+    let updateChecking = false;
+    async function runUpdateCheck() {
+      if (updateChecking) return;
+      updateChecking = true;
+      updateStatus.textContent = 'Checking...';
+      downloadButton.hidden = true;
+      try {
+        const info = await api.checkUpdates();
+        const dot = document.getElementById('updates-nav-dot');
+        if (dot && info && info.ok) dot.hidden = !info.updateAvailable;
+        if (!info || !info.ok) {
+          updateStatus.textContent = 'Could not check for updates.';
+        } else if (info.updateAvailable) {
+          updateStatus.textContent = 'Version ' + info.latest + ' is available.';
+          updateDownloadUrl = info.downloadUrl || info.releaseUrl || '';
+          downloadButton.hidden = !updateDownloadUrl;
+        } else {
+          updateStatus.textContent = 'You are on the latest version (' + info.current + ').';
+        }
+      } catch {
+        updateStatus.textContent = 'Could not check for updates.';
+      } finally {
+        updateChecking = false;
+      }
+    }
 
     showSection(sections.some((entry) => entry.id === initialSection) ? initialSection : 'appearance');
     const close = el('button', 'primary', 'Close');
@@ -1221,6 +1427,14 @@ $('new-category-btn').addEventListener('click', () => openNewCategory());
 $('settings-btn').addEventListener('click', () => openSettings());
 $('extensions-btn').addEventListener('click', openExtensions);
 $('proxy-btn').addEventListener('click', () => openProxyPanel(state && state.activeAccountId));
+$('fullsize-btn').addEventListener('click', () => {
+  if (!state) return;
+  if (!state.fullSize && !state.activeAccountId) {
+    showNotice('Open an account first, then use Full size.');
+    return;
+  }
+  api.setFullSize(!state.fullSize);
+});
 function setSidebar(collapsed, width) {
   const nextWidth = width || (state && state.settings.sidebarWidth) || 300;
   document.documentElement.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
@@ -1326,9 +1540,14 @@ document.addEventListener('keydown', (event) => {
       api.activateAccount(account.id);
     }
   }
+  if (event.key === 'F11') {
+    event.preventDefault();
+    $('fullsize-btn').click();
+  }
   if (event.key === 'Escape') {
     closeMenu();
     if (!backdropEl.hidden) closeModal();
+    else if (state && state.fullSize) api.setFullSize(false);
   }
 });
 

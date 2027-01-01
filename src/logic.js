@@ -8,6 +8,7 @@ const SERVICES = [
   { id: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/', note: 'A new account here looks like a new device. A verification check is possible.' },
   { id: 'facebook', name: 'Facebook', url: 'https://www.facebook.com/', note: 'A new account here looks like a new device. A verification check is possible.' },
   { id: 'messenger', name: 'Messenger', url: 'https://www.messenger.com/' },
+  { id: 'discord', name: 'Discord', url: 'https://discord.com/app', note: 'Discord on the web. Voice channels need microphone permission; HubDesk asks once and remembers your answer for this account.' },
   { id: 'x', name: 'X', url: 'https://x.com/', note: 'A verification check is possible on first sign-in.' },
   { id: 'claude', name: 'Claude', url: 'https://claude.ai/', note: 'Email sign-in link works best. Use "Paste login link" on the account menu.' },
   { id: 'muse', name: 'Muse', url: 'https://muse.ai/', note: 'Opens muse.ai. Sign-in is handled by Meta, so the first page asks for your Meta, Facebook or Instagram account. That is the normal Muse sign-in.' },
@@ -237,27 +238,23 @@ function groupAccounts(accounts, categories) {
   return sections;
 }
 
-// Exactly one main (primary) account per service: the first one added,
-// unless the user picks another. Repairs saved data in place and reports
-// whether anything changed. Accounts in custom categories still count
-// toward their service's main account.
+// The Main tag (primary) is the user's own mark (Salaar, 1 Jan 2027):
+// it is never added by the app. A service may have no main account at
+// all, and that is the default. At most one account per service carries
+// the tag; if saved/imported data somehow has more, the first one the
+// user marked keeps it and the rest are cleared. Nothing is ever
+// promoted on its own — not the first account added, and not the next
+// one when a marked account is removed.
 function ensurePrimaryAccounts(accounts) {
   let changed = false;
-  const byService = new Map();
+  const seenServices = new Set();
   for (const account of accounts) {
-    if (!byService.has(account.serviceId)) byService.set(account.serviceId, []);
-    byService.get(account.serviceId).push(account);
-  }
-  for (const items of byService.values()) {
-    const primaries = items.filter((a) => a.primary);
-    if (primaries.length === 1) continue;
-    const chosen = primaries[0] || items[0];
-    for (const account of items) {
-      const shouldBe = account === chosen;
-      if (account.primary !== shouldBe) {
-        account.primary = shouldBe;
-        changed = true;
-      }
+    if (!account.primary) continue;
+    if (seenServices.has(account.serviceId)) {
+      account.primary = false;
+      changed = true;
+    } else {
+      seenServices.add(account.serviceId);
     }
   }
   return changed;
@@ -269,11 +266,15 @@ function ensurePrimaryAccounts(accounts) {
 
 const DEFAULT_SETTINGS = {
   theme: 'system', // system | light | dark
+  colorTheme: 'neutral', // neutral | blue | green | violet | amber
+  vpn: { enabled: false, country: 'all', mode: 'socks5', host: '', port: null, exitIp: '' },
   sidebarWidth: 300,
   sidebarCollapsed: false,
   density: 'comfortable', // comfortable | compact
-  hibernateIdleMinutes: 5, // 0 = never
-  awakeCap: 2, // active account + one kept awake (WhatsApp by default)
+  hibernateIdleMinutes: 30, // 0 = never
+  awakeCap: 6, // v0.6.0 fast open: recently used accounts stay loaded, switching is instant
+  fastOpenV060: true, // one-time migration marker for the v0.6.0 speed defaults
+  mainTagManualV061: false, // set once the old automatic Main tags are cleared
   startWithWindows: false,
   launchMinimized: false,
   openLastAccount: true, // legacy, migrated into startupAccount
@@ -296,12 +297,25 @@ function sanitizeSettings(raw) {
   const input = raw && typeof raw === 'object' ? raw : {};
   const settings = { ...DEFAULT_SETTINGS, ...input };
   if (!['system', 'light', 'dark'].includes(settings.theme)) settings.theme = 'system';
+  if (!['neutral', 'blue', 'green', 'violet', 'amber'].includes(settings.colorTheme)) {
+    settings.colorTheme = 'neutral';
+  }
   if (!['comfortable', 'compact'].includes(settings.density)) settings.density = 'comfortable';
   settings.sidebarWidth = Math.min(Math.max(Number(settings.sidebarWidth) || 300, 200), 420);
   settings.sidebarCollapsed = Boolean(settings.sidebarCollapsed);
   settings.hibernateIdleMinutes = [0, 5, 15, 30].includes(Number(settings.hibernateIdleMinutes))
-    ? Number(settings.hibernateIdleMinutes) : 5;
-  settings.awakeCap = Math.min(Math.max(Number(settings.awakeCap) || 2, 1), 4);
+    ? Number(settings.hibernateIdleMinutes) : 30;
+  settings.awakeCap = Math.min(Math.max(Number(settings.awakeCap) || 6, 1), 8);
+  // v0.6.0 fast-open migration, once: older settings kept only 2 accounts
+  // awake and slept the rest after 5 minutes, so switching back reloaded
+  // the whole site. Raise those two defaults; a later user choice sticks
+  // because the marker is saved with the settings.
+  if (!input.fastOpenV060) {
+    if (settings.awakeCap < 6) settings.awakeCap = 6;
+    if (settings.hibernateIdleMinutes === 5) settings.hibernateIdleMinutes = 30;
+  }
+  settings.fastOpenV060 = true;
+  settings.mainTagManualV061 = Boolean(input.mainTagManualV061);
   settings.startWithWindows = Boolean(settings.startWithWindows);
   settings.launchMinimized = Boolean(settings.launchMinimized);
   // Migration: before v0.3.1 there was only "open last account" on/off.
@@ -332,6 +346,17 @@ function sanitizeSettings(raw) {
   settings.spellcheck = settings.spellcheck !== false;
   settings.hardwareAcceleration = settings.hardwareAcceleration !== false;
   settings.showUnreadBadge = settings.showUnreadBadge !== false;
+  const vpn = input.vpn && typeof input.vpn === 'object' ? input.vpn : {};
+  settings.vpn = {
+    enabled: Boolean(vpn.enabled && vpn.host && vpn.port),
+    mode: vpn.mode === 'http' ? 'http' : 'socks5',
+    country: typeof vpn.country === 'string' && /^[a-z]{2}$|^all$/.test(vpn.country)
+      ? vpn.country : 'all',
+    host: typeof vpn.host === 'string' ? vpn.host.slice(0, 120) : '',
+    port: Number.isInteger(Number(vpn.port)) && Number(vpn.port) > 0
+      ? Number(vpn.port) : null,
+    exitIp: typeof vpn.exitIp === 'string' ? vpn.exitIp.slice(0, 60) : '',
+  };
   delete settings.groupAccounts; // v0.4.0: no automatic grouping any more
   if (!settings.collapsedGroups || typeof settings.collapsedGroups !== 'object'
     || Array.isArray(settings.collapsedGroups)) {
@@ -545,6 +570,163 @@ function relaunchExecPath(env, execPath) {
   return appImage || execPath;
 }
 
+// --- Site permissions per account (v0.6.0) -----------------------------------
+// Microphone, camera and notifications are decided per account, like a
+// browser profile: 'ask' prompts once and remembers the answer, 'allow'
+// and 'block' are the saved answers (also changeable in Settings). Before
+// v0.6.0 only WhatsApp/Messenger/Telegram could ever use mic/camera, which
+// silently broke voice input on Muse and every other service.
+const PERMISSION_KEYS = ['microphone', 'camera', 'notifications'];
+const PERMISSION_VALUES = ['ask', 'allow', 'block'];
+
+function normalizePermissions(raw) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const key of PERMISSION_KEYS) {
+    out[key] = PERMISSION_VALUES.includes(input[key]) ? input[key] : 'ask';
+  }
+  return out;
+}
+
+// Which of our permission keys an Electron permission request is about.
+// A 'media' request can ask for microphone, camera, or both.
+function permissionKeysFor(permission, mediaTypes) {
+  if (permission === 'notifications') return ['notifications'];
+  if (permission === 'microphone') return ['microphone'];
+  if (permission === 'camera') return ['camera'];
+  if (permission === 'media') {
+    const types = Array.isArray(mediaTypes) ? mediaTypes : [];
+    const keys = [];
+    if (types.includes('audio')) keys.push('microphone');
+    if (types.includes('video')) keys.push('camera');
+    return keys.length ? keys : ['microphone', 'camera'];
+  }
+  return [];
+}
+
+// Saved answer for a request: 'allow' only if every asked key is allowed,
+// 'block' if any is blocked, otherwise 'ask'.
+function permissionDecision(permissions, keys) {
+  const saved = normalizePermissions(permissions);
+  if (!keys.length) return 'block';
+  if (keys.some((k) => saved[k] === 'block')) return 'block';
+  if (keys.every((k) => saved[k] === 'allow')) return 'allow';
+  return 'ask';
+}
+
+// --- MTProto proxy (v0.6.0) ----------------------------------------------------
+// MTProto is Telegram's own protocol. It is not a web proxy: an Electron
+// session cannot route web pages through it, and pretending otherwise would
+// be a lie. What HubDesk can do honestly: save the server/port/secret per
+// account (secret masked in the UI, never exported), test that the server
+// answers on that port, and hand the user the t.me/proxy link that Telegram
+// itself understands. The web proxy above is the one that routes pages.
+function normalizeMtproto(raw) {
+  const empty = { server: '', port: null, secret: '', enabled: false };
+  if (!raw || typeof raw !== 'object') return { ok: true, mtproto: empty };
+  const server = String(raw.server || '').trim().toLowerCase();
+  const secret = String(raw.secret || '').trim();
+  if (!server && !secret && !raw.port) return { ok: true, mtproto: empty };
+  if (!server || /\s/.test(server) || server.includes('/') || server.includes('@') || server.includes(':')) {
+    return { ok: false, error: 'Enter the MTProto server only, for example proxy.example.com or 203.0.113.10. No port here.' };
+  }
+  const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(server)
+    && server.split('.').every((part) => Number(part) <= 255);
+  const isHost = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(server);
+  if (!isIp && !isHost) return { ok: false, error: 'That MTProto server does not look valid.' };
+  const port = Number(raw.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    return { ok: false, error: 'Enter an MTProto port between 1 and 65535.' };
+  }
+  if (!/^[A-Za-z0-9_-]{16,256}$/.test(secret)) {
+    return { ok: false, error: 'Enter the MTProto secret exactly as given (letters, numbers, - and _ only).' };
+  }
+  return { ok: true, mtproto: { server, port, secret, enabled: raw.enabled !== false } };
+}
+
+function mtprotoLink(mtproto) {
+  const checked = normalizeMtproto(mtproto);
+  if (!checked.ok || !checked.mtproto.server) return null;
+  const { server, port, secret } = checked.mtproto;
+  return 'https://t.me/proxy?server=' + encodeURIComponent(server)
+    + '&port=' + port + '&secret=' + encodeURIComponent(secret);
+}
+
+// Full-size layout (v0.6.0): the account page takes the whole window and
+// the shell chrome hides; normal layout keeps sidebar + top/status bars.
+function viewBounds({ width, height, sidebarWidth, sidebarCollapsed, fullSize }) {
+  if (fullSize) return { x: 0, y: 0, width: Math.max(0, width), height: Math.max(0, height) };
+  const sidebar = (sidebarCollapsed ? 68 : Math.min(Math.max(sidebarWidth || 300, 200), 420)) + 5;
+  const topBar = 56;
+  const statusBar = 40;
+  return {
+    x: sidebar,
+    y: topBar,
+    width: Math.max(0, width - sidebar),
+    height: Math.max(0, height - topBar - statusBar),
+  };
+}
+
+// Permission card (v0.6.0): a styled card floating at the bottom-right of
+// the open account page, never over the sidebar and never off-screen. The
+// bounds include 12px of transparent room on every side for the card's
+// shadow, so the visible card sits 20px from the page edges. On a small
+// window the card shrinks to fit inside the page area.
+function permissionCardBounds(options) {
+  const page = viewBounds(options);
+  const margin = 8;
+  const width = Math.max(0, Math.min(384, page.width - margin * 2));
+  const height = Math.max(0, Math.min(212, page.height - margin * 2));
+  return {
+    x: Math.max(page.x, page.x + page.width - width - margin),
+    y: Math.max(page.y, page.y + page.height - height - margin),
+    width,
+    height,
+  };
+}
+
+
+// --- Updates (v0.6.1) ----------------------------------------------------------
+// Notify + link only: compare this version with the latest GitHub release
+// and hand the user the download. No auto-download, no auto-install.
+function parseVersion(raw) {
+  const match = String(raw || '').trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+  return match ? match.slice(1).map(Number) : null;
+}
+
+function compareVersions(a, b) {
+  const left = parseVersion(a);
+  const right = parseVersion(b);
+  if (!left || !right) return null;
+  for (let i = 0; i < 3; i += 1) {
+    if (left[i] !== right[i]) return left[i] < right[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+// Turn a GitHub "latest release" answer into what the UI needs. The
+// download button goes straight to the Windows installer when the release
+// has one, otherwise to the release page.
+function updateFromRelease(currentVersion, release) {
+  const current = parseVersion(currentVersion) ? String(currentVersion).replace(/^v/, '') : null;
+  if (!current || !release || typeof release !== 'object') return null;
+  const latestParts = parseVersion(release.tag_name);
+  if (!latestParts) return null;
+  const latest = latestParts.join('.');
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  const installer = assets.find((a) => a && typeof a.name === 'string'
+    && /^HubDesk-Setup-.*\.exe$/i.test(a.name)
+    && typeof a.browser_download_url === 'string');
+  const releaseUrl = typeof release.html_url === 'string' ? release.html_url : '';
+  return {
+    current,
+    latest,
+    updateAvailable: compareVersions(current, latest) < 0,
+    downloadUrl: installer ? installer.browser_download_url : releaseUrl,
+    releaseUrl,
+  };
+}
+
 module.exports = {
   linuxGraphicsSwitches,
   shellLoadAction,
@@ -575,4 +757,16 @@ module.exports = {
   proxyRulesFor,
   proxyLabel,
   parseExtensionManifest,
+  PERMISSION_KEYS,
+  PERMISSION_VALUES,
+  normalizePermissions,
+  permissionKeysFor,
+  permissionDecision,
+  normalizeMtproto,
+  mtprotoLink,
+  viewBounds,
+  permissionCardBounds,
+  parseVersion,
+  compareVersions,
+  updateFromRelease,
 };

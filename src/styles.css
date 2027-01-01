@@ -50,6 +50,110 @@ html[data-theme="dark"] {
   --primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 24px -8px rgba(255, 255, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
+/* Colour themes (v0.6.0): one calm professional colour for the whole app,
+   picked from swatches in Settings > Appearance. Light and dark both work;
+   text stays on the neutral tokens, only accents and tints change. */
+html[data-color="blue"] {
+  --surface-muted: #edf1f7;
+  --surface-hover: #e1e9f3;
+  --border: #d3deeb;
+  --border-strong: #aec2da;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-text: #ffffff;
+  --badge: #1d4ed8;
+  --focus: #7aa2d6;
+}
+html[data-theme="dark"][data-color="blue"] {
+  --surface: #20242c;
+  --surface-muted: #151920;
+  --surface-hover: #272e3a;
+  --surface-active: #2b3342;
+  --border: #323c4c;
+  --border-strong: #46536a;
+  --accent: #7db0ff;
+  --accent-hover: #9cc2ff;
+  --accent-text: #0b1526;
+  --badge: #7db0ff;
+  --badge-text: #0b1526;
+  --focus: #7db0ff;
+}
+html[data-color="green"] {
+  --surface-muted: #edf4ef;
+  --surface-hover: #dfede3;
+  --border: #d2e2d7;
+  --border-strong: #a9c6b4;
+  --accent: #177245;
+  --accent-hover: #125c37;
+  --accent-text: #ffffff;
+  --badge: #177245;
+  --focus: #6fae8a;
+}
+html[data-theme="dark"][data-color="green"] {
+  --surface: #202622;
+  --surface-muted: #151a16;
+  --surface-hover: #27302a;
+  --surface-active: #2c362f;
+  --border: #333f36;
+  --border-strong: #48564c;
+  --accent: #63cf92;
+  --accent-hover: #84dcab;
+  --accent-text: #0a1a10;
+  --badge: #63cf92;
+  --badge-text: #0a1a10;
+  --focus: #63cf92;
+}
+html[data-color="violet"] {
+  --surface-muted: #f1eef8;
+  --surface-hover: #e6e0f3;
+  --border: #ddd4ee;
+  --border-strong: #bdaedd;
+  --accent: #6d4fc2;
+  --accent-hover: #5b3fa8;
+  --accent-text: #ffffff;
+  --badge: #6d4fc2;
+  --focus: #a58ad8;
+}
+html[data-theme="dark"][data-color="violet"] {
+  --surface: #242128;
+  --surface-muted: #18161c;
+  --surface-hover: #2d2936;
+  --surface-active: #332e40;
+  --border: #3a3548;
+  --border-strong: #504a63;
+  --accent: #b39df5;
+  --accent-hover: #c6b4f8;
+  --accent-text: #1a1230;
+  --badge: #b39df5;
+  --badge-text: #1a1230;
+  --focus: #b39df5;
+}
+html[data-color="amber"] {
+  --surface-muted: #f7f1e7;
+  --surface-hover: #f0e4d0;
+  --border: #e8dbc2;
+  --border-strong: #d3ba8f;
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-text: #ffffff;
+  --badge: #b45309;
+  --focus: #d29a4a;
+}
+html[data-theme="dark"][data-color="amber"] {
+  --surface: #27231d;
+  --surface-muted: #1a1712;
+  --surface-hover: #322c22;
+  --surface-active: #383126;
+  --border: #423a2c;
+  --border-strong: #5a4f3a;
+  --accent: #f0b35e;
+  --accent-hover: #f6c47e;
+  --accent-text: #241503;
+  --badge: #f0b35e;
+  --badge-text: #241503;
+  --focus: #f0b35e;
+}
+
 html[data-density="compact"] {
   --row-padding: 6px;
 }
@@ -439,6 +543,42 @@ html[data-sidebar="collapsed"] .unread-badge { min-width: 19px; height: 19px; fo
 }
 .toggle[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
 .toggle[aria-checked="true"]::after { transform: translateX(20px); background: var(--accent-text); }
+/* Dark theme: an ON toggle is plainly white (Salaar, 1 Jan 2027) so on/off
+   reads at a glance, whatever colour theme is picked. */
+html[data-theme="dark"] .toggle[aria-checked="true"] {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+html[data-theme="dark"] .toggle[aria-checked="true"]::after { background: #17171a; }
+html[data-theme="dark"] .toggle[aria-checked="false"]::after { background: #a9a9a4; }
+
+/* Colour swatches in Settings > Appearance */
+.color-swatches { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.color-swatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px 7px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.color-swatch .color-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 20, 25, 0.18);
+  background: #2c2c30;
+}
+.color-swatch[data-color="blue"] .color-dot { background: #1d4ed8; }
+.color-swatch[data-color="green"] .color-dot { background: #177245; }
+.color-swatch[data-color="violet"] .color-dot { background: #6d4fc2; }
+.color-swatch[data-color="amber"] .color-dot { background: #b45309; }
+.color-swatch.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+  font-weight: 650;
+}
 
 /* Context menu */
 #context-menu {
@@ -502,8 +642,8 @@ html[data-sidebar="collapsed"] .unread-badge { min-width: 19px; height: 19px; fo
   color: var(--text-muted);
 }
 #new-category-btn {
-  padding: 5px 11px;
-  font-size: 12.5px;
+  padding: 3px 8px;
+  font-size: 11.5px;
   border-radius: 999px;
 }
 .account-group { list-style: none; }
@@ -649,20 +789,20 @@ html[data-sidebar="collapsed"] .primary-dot { display: block; }
 /* Accounts heading + add-account plus (v0.3.1) */
 #sidebar-title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .add-account-plus {
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 28px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
   background: var(--surface);
-  flex: 0 0 26px;
+  flex: 0 0 36px;
 }
 .add-account-plus:hover { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 #new-category-btn { display: inline-flex; align-items: center; gap: 6px; }
-#new-category-btn svg { flex: 0 0 auto; }
+#new-category-btn svg { flex: 0 0 auto; width: 13px; height: 13px; }
 
 /* Icon-only sidebar: plus stays, category becomes a folder icon */
 html[data-sidebar="collapsed"] #sidebar-tools {
@@ -957,3 +1097,53 @@ html[data-sidebar="collapsed"] #sidebar-tools-actions {
 #account-list { zoom: var(--list-zoom, 1); }
 .settings-panel .extension-list { margin-top: 4px; }
 .settings-panel .modal-actions { margin-top: 16px; }
+
+/* v0.6.0: full size, site permissions, MTProto proxy */
+#fullsize-btn { display: inline-flex; align-items: center; gap: 7px; }
+#fullsize-btn svg { flex: 0 0 auto; }
+html[data-fullsize="on"] #topbar,
+html[data-fullsize="on"] #sidebar,
+html[data-fullsize="on"] #sidebar-divider,
+html[data-fullsize="on"] #statusbar { display: none; }
+html[data-fullsize="on"] #pane { background: var(--surface); }
+#modal input[type="password"] { width: 100%; }
+.proxy-subtitle { margin: 22px 0 4px; font-size: 15px; }
+.proxy-mt-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.proxy-result { margin-top: 10px; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+
+/* Built-in VPN card (Settings > Extensions) and About */
+.vpn-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 16px 18px 14px;
+  margin-bottom: 18px;
+}
+.vpn-head { display: flex; align-items: flex-start; gap: 12px; }
+.vpn-titles { flex: 1 1 auto; min-width: 0; }
+.vpn-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 3px; }
+.vpn-country { flex: 0 0 auto; }
+.vpn-card .proxy-result { margin-top: 10px; }
+.vpn-card .setting-hint { margin-top: 8px; }
+.about-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 22px 16px;
+  margin-bottom: 20px;
+}
+.about-name { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+.about-version { color: var(--text-muted); font-size: 13px; margin: 2px 0 12px; }
+
+/* Update dot on Settings / Updates (v0.6.1) */
+#settings-btn { position: relative; }
+.update-dot {
+  position: absolute; top: 3px; right: 5px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #2f7bff; box-shadow: 0 0 0 2px var(--surface);
+}
+.update-dot[hidden] { display: none; }
+.settings-nav-btn { position: relative; }
+.settings-nav-btn .update-dot { top: 50%; right: 12px; transform: translateY(-50%); }
