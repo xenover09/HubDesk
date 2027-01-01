@@ -1,18 +1,14 @@
-name: Release HubDesk v0.6.1 (Windows)
+name: Add HubDesk v0.6.1 Linux assets
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/release-v0.6.1.md'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-and-release-windows:
-    runs-on: windows-latest
+  build-and-upload-linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,23 +18,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run tests
         run: npm run check
-      - name: Stop leftover Electron processes
-        shell: pwsh
-        run: |
-          Get-Process electron -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-          Start-Sleep -Seconds 3
-          exit 0
-      - name: Build Windows installer
-        run: npx electron-builder --win nsis --publish never
+      - name: Build Linux AppImage and deb
+        run: npx electron-builder --linux AppImage deb --publish never
       - name: List build output
-        run: dir dist
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.6.1
-          name: HubDesk v0.6.1
-          draft: false
-          prerelease: false
-          body_path: docs/release-v0.6.1.md
-          fail_on_unmatched_files: true
-          files: dist/HubDesk-Setup-0.6.1.exe
+        run: ls -la dist/
+      - name: Upload Linux assets to existing v0.6.1 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v0.6.1 dist/HubDesk-0.6.1-linux-x86_64.AppImage dist/HubDesk-0.6.1-linux-amd64.deb --clobber
